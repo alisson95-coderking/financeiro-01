@@ -1,0 +1,12 @@
+Finanças do 01 — versão iPhone (Tela de Início)
+================================================
+
+1. Hospede esta pasta (arrastar para o Vercel ou enviar os arquivos
+   para um repositório do GitHub Pages).
+2. Abra o endereço publicado no Safari do iPhone.
+3. Toque em Compartilhar (quadrado com seta para cima).
+4. Toque em "Adicionar à Tela de Início" e confirme.
+
+O app abre em tela cheia, com ícone próprio, e os dados ficam
+salvos no aparelho (localStorage). Depois da primeira abertura
+com internet, ele também funciona offline.
