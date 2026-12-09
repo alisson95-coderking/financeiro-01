@@ -266,6 +266,21 @@ input[type=color]{height:3rem;padding:.25rem;cursor:pointer}
 .entry-row .entry-date{flex:1;font-size:.85rem;color:var(--muted)}
 .entry-row .entry-amount{font-weight:700;white-space:nowrap}
 
+/* ===== v2.5: nome, data/hora, saldo = salário + renda extra, carrossel com 3 contas ===== */
+.banner .datetime{color:var(--panel-sub);font-size:.78rem;margin-top:.15rem;line-height:1.3;text-transform:capitalize}
+.banner .saidas{grid-column:auto}
+.banner .saidas .value,.banner .extra .value{font-size:min(1.05rem,4.9vw)}
+#nameModal{z-index:60}
+#nameModal .modal-box h2{margin:.25rem 0 .5rem;font-size:1.25rem}
+.carousel{gap:.45rem}
+.due-card{flex:0 0 calc((100% - .9rem)/3);max-width:none;min-width:0;padding:.55rem .5rem;border-radius:.85rem}
+.due-card h3{font-size:.8rem;line-height:1.25;overflow-wrap:anywhere}
+.due-card .meta-line{gap:.25rem;margin-top:.25rem}
+.due-card .chip{font-size:.58rem;padding:.14rem .4rem;max-width:100%;overflow-wrap:anywhere}
+.due-card .note{font-size:.68rem;line-height:1.3}
+.due-card .amount{font-size:min(.95rem,4.4vw);white-space:nowrap;margin:.25rem 0}
+.due-card .btn{min-height:2.15rem;padding:.4rem .25rem;margin-top:.35rem;font-size:.72rem;line-height:1.2;border-radius:.65rem}
+
 /* iOS / Tela de Início */
 main{padding-top:calc(.875rem + env(safe-area-inset-top));padding-left:calc(.875rem + env(safe-area-inset-left));padding-right:calc(.875rem + env(safe-area-inset-right))}
 body.has-theme-photo{background-attachment:scroll}
@@ -277,13 +292,12 @@ button,label.btn{touch-action:manipulation;-webkit-user-select:none;user-select:
 <!-- INICIO -->
 <section id="inicio" class="page active">
   <div class="banner">
-    <div class="banner-top"><div><h1>Olá, 01</h1><div class="period">Dezembro/2026 esperado · valores editáveis em Contas</div></div>
-    <button class="eye" id="eyeBtn" type="button" aria-label="Mostrar ou esconder valores da tarja">👁️</button></div>
+    <div class="banner-top"><div><h1 id="bannerGreeting">Olá, 01</h1><div class="datetime" id="bannerDateTime">—</div></div>
+    <button class="eye" id="eyeBtn" type="button" aria-label="Mostrar ou esconder valores da placa">👁️</button></div>
     <div class="banner-grid" id="bannerValues">
-      <div class="saldo"><div class="label">Saldo</div><div class="value" id="bSaldo">—</div></div>
-      <div><div class="label">Entradas</div><div class="value" id="bEntradas">—</div></div>
-      <div><div class="label">Renda Extra</div><div class="value" id="bExtra">—</div></div>
-      <div class="saidas"><div class="label">Saídas</div><div class="value" id="bSaidas">—</div></div>
+      <div class="saldo"><div class="label">Saldo:</div><div class="value" id="bSaldo">—</div></div>
+      <div class="saidas"><div class="label">Saídas:</div><div class="value" id="bSaidas">—</div></div>
+      <div class="extra"><div class="label">Renda Extra:</div><div class="value" id="bExtra">—</div></div>
     </div>
   </div>
   <div id="dueWarnings"></div>
@@ -386,7 +400,8 @@ button,label.btn{touch-action:manipulation;-webkit-user-select:none;user-select:
 <section id="perfil" class="page">
   <div class="card"><div class="card-head"><h2>Perfil</h2><button class="collapse" type="button" aria-label="Encolher ou expandir">˄</button></div>
     <div class="card-body" style="text-align:center">
-      <div class="avatar" id="avatarBox">01</div><strong>01</strong>
+      <div class="avatar" id="avatarBox">01</div><strong id="profileNameLabel">01</strong>
+      <label class="field" style="text-align:left">Como deseja ser chamado?<input id="profileNameInput" type="text" maxlength="40" placeholder="Ex.: 01" autocomplete="off"></label>
       <p class="sub">Escolha uma foto de perfil ou envie uma nova.</p>
       <div class="choices" id="avatarChoices"></div>
       <label class="btn soft" style="display:block">Enviar foto nova<input id="photoUpload" type="file" accept="image/*" style="display:none"></label>
@@ -433,6 +448,15 @@ button,label.btn{touch-action:manipulation;-webkit-user-select:none;user-select:
   <button type="button" data-page="invest"><span class="icon">📈</span>Invest</button>
   <button type="button" data-page="perfil"><span class="icon">👤</span>Perfil</button>
 </nav>
+
+<div class="modal" id="nameModal" role="dialog" aria-modal="true" aria-labelledby="nameModalTitle">
+  <div class="modal-box"><h2 id="nameModalTitle">Como deseja ser chamado?</h2>
+    <p class="sub">Esse nome aparece na placa do Início. Você pode trocar depois na página Perfil.</p>
+    <label class="field">Nome<input id="nameModalInput" type="text" maxlength="40" placeholder="Ex.: 01" autocomplete="off"></label>
+    <button class="btn primary" id="nameModalSave" type="button">Salvar</button>
+    <button class="btn soft" id="nameModalSkip" type="button">Agora não</button>
+  </div>
+</div>
 
 <div class="modal" id="investModal" role="dialog" aria-modal="true">
   <div class="modal-box"><h2 id="modalTitle">Simular / Comprar</h2>
@@ -492,7 +516,7 @@ function initialState(){return {
  goal:{name:"Posse e porte",target:8000,saved:0},
  goals:[{id:"posse-porte",name:"Posse e porte",target:8000,saved:0,deadline:"",entries:[]}],
  categories:JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),investments:[],closings:[],
- profile:{avatar:"01",photo:"",wall:"",color:"",themePhoto:"",fontSize:"media",dark:false,panelColor:"#0b5ce6"},exportDone:false,bannerHidden:false
+ profile:{name:"",avatar:"01",photo:"",wall:"",color:"",themePhoto:"",fontSize:"media",dark:false,panelColor:"#0b5ce6"},exportDone:false,bannerHidden:false
 };}
 
 function migrate(s){
@@ -515,6 +539,7 @@ function migrate(s){
  if(!Array.isArray(s.investments))s.investments=[];
  if(!Array.isArray(s.closings))s.closings=[];
  if(!s.profile||typeof s.profile!=="object")s.profile=d.profile;
+ if(typeof s.profile.name!=="string")s.profile.name="";
  if(typeof s.profile.themePhoto!=="string")s.profile.themePhoto="";
  if(["pequena","media","grande"].indexOf(s.profile.fontSize)<0)s.profile.fontSize="media";
  if(typeof s.profile.dark!=="boolean")s.profile.dark=false;
@@ -552,12 +577,22 @@ function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMont
 function typeLabel(i){return i.type==="parcelado"?"🔁 Mensalidade / Parcelado":"🧾 Boleto";}
 function parcelLabel(i){return i.type==="parcelado"&&i.parcelTotal?("Parcela "+(i.parcelCurrent||"?")+" de "+i.parcelTotal):"";}
 
+function displayName(){var n=String(state.profile.name||"").trim();return n||"01";}
+function updateDateTime(){
+ var el=document.getElementById("bannerDateTime");if(!el)return;
+ var now=new Date();
+ var data=now.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
+ var hora=now.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+ el.textContent=data+" · "+hora;
+}
 function renderBanner(){
- var extra=sum(state.incomeDec),entradas=extra;
+ var salario=sum(state.incomeNov),extra=sum(state.incomeDec);
  var exp=rangeOf(state.expenses,false),debtsPending=sum(state.debts.filter(function(d){return!d.paid;}));
  var saidasMin=exp.min+debtsPending,saidasMax=exp.max+debtsPending;
+ document.getElementById("bannerGreeting").textContent="Olá, "+displayName();
+ updateDateTime();
  var hide=!!state.bannerHidden,vals={
-  bSaldo:moneyRangeCompact(entradas-saidasMax,entradas-saidasMin),bEntradas:money(entradas),
+  bSaldo:money(salario+extra),
   bSaidas:moneyRangeCompact(saidasMin,saidasMax),bExtra:money(extra)};
  Object.keys(vals).forEach(function(id){document.getElementById(id).textContent=hide?"R$ ••••":vals[id];});
  document.getElementById("eyeBtn").textContent=hide?"🙈":"👁️";
@@ -591,9 +626,10 @@ function startCarousel(){
  if(carouselTimer)clearInterval(carouselTimer);
  carouselTimer=setInterval(function(){
   if(!document.getElementById("inicio").classList.contains("active"))return;
-  var box=document.getElementById("dueCarousel");if(!box||box.children.length<2)return;
-  var w=box.children[0].offsetWidth+12;
-  if(box.scrollLeft+w>=box.scrollWidth-box.clientWidth-4){if(box.scrollTo)box.scrollTo({left:0,behavior:"smooth"});else box.scrollLeft=0;}
+  var box=document.getElementById("dueCarousel");if(!box||box.children.length<4)return;
+  if(box.scrollWidth<=box.clientWidth+4)return;
+  var w=box.children.length>1?box.children[1].offsetLeft-box.children[0].offsetLeft:box.children[0].offsetWidth;
+  if(box.scrollLeft+box.clientWidth>=box.scrollWidth-4){if(box.scrollTo)box.scrollTo({left:0,behavior:"smooth"});else box.scrollLeft=0;}
   else if(box.scrollBy)box.scrollBy({left:w,behavior:"smooth"});else box.scrollLeft+=w;
  },3000);
 }
@@ -800,6 +836,9 @@ function applyPanelColor(){
  var picker=document.getElementById("panelColorPicker");if(picker)picker.value=base;
 }
 function renderProfile(){
+ document.getElementById("profileNameLabel").textContent=displayName();
+ var nameInput=document.getElementById("profileNameInput");
+ if(nameInput&&document.activeElement!==nameInput)nameInput.value=state.profile.name||"";
  var box=document.getElementById("avatarBox");
  if(state.profile.photo)box.innerHTML='<img alt="Foto de perfil" src="'+state.profile.photo+'">';
  else box.textContent=state.profile.avatar||"01";
@@ -874,7 +913,7 @@ document.querySelectorAll(".collapse").forEach(function(btn){btn.addEventListene
 document.getElementById("eyeBtn").addEventListener("click",function(){state.bannerHidden=!state.bannerHidden;saveState();renderBanner();});
 document.getElementById("salaryInput").addEventListener("input",function(){
  if(!state.incomeNov.length)state.incomeNov.push({id:"nov-salario",name:"Salário de novembro/2026",amount:0,note:""});
- state.incomeNov[0].amount=parseAmount(this.value);saveState();renderSummary();});
+ state.incomeNov[0].amount=parseAmount(this.value);saveState();renderBanner();renderSummary();});
 document.getElementById("addExtraBtn").addEventListener("click",function(){
  state.incomeDec.push({id:"extra-"+Date.now()+"-"+(++uid),name:"Nova Renda Extra",amount:0,note:""});saveState();renderAll();});
 function setType(t){selectedType=t;
@@ -967,10 +1006,32 @@ document.getElementById("resetBtn").addEventListener("click",function(){
   resetTimer=setTimeout(function(){resetArmed=false;btn.textContent="Restaurar dados iniciais";btn.classList.remove("confirm");},5000);return;}
  clearTimeout(resetTimer);state=initialState();
  try{localStorage.removeItem(STORAGE_KEY);localStorage.removeItem(BACKUP_KEY);}catch(e){}
- saveState();renderAll();resetArmed=false;btn.textContent="Restaurar dados iniciais";btn.classList.remove("confirm");showPage("inicio");});
+ saveState();renderAll();resetArmed=false;btn.textContent="Restaurar dados iniciais";btn.classList.remove("confirm");showPage("inicio");maybeAskName();});
 document.addEventListener("visibilitychange",function(){if(document.hidden)saveState();});
 window.addEventListener("beforeunload",saveState);
-renderAll();showPage((location.hash||"#inicio").slice(1));
+function closeNameModal(){document.getElementById("nameModal").classList.remove("open");}
+function saveDisplayName(value){
+ var n=String(value||"").trim().slice(0,40);
+ state.profile.name=n||"01";saveState();renderBanner();renderProfile();closeNameModal();
+}
+function maybeAskName(){
+ if(String(state.profile.name||"").trim())return;
+ var modal=document.getElementById("nameModal"),input=document.getElementById("nameModalInput");
+ input.value="";modal.classList.add("open");
+ setTimeout(function(){try{input.focus();}catch(e){}},80);
+}
+document.getElementById("nameModalSave").addEventListener("click",function(){
+ saveDisplayName(document.getElementById("nameModalInput").value);});
+document.getElementById("nameModalSkip").addEventListener("click",function(){saveDisplayName("01");});
+document.getElementById("nameModalInput").addEventListener("keydown",function(ev){
+ if(ev.key==="Enter"){ev.preventDefault();saveDisplayName(this.value);}});
+document.getElementById("profileNameInput").addEventListener("input",function(){
+ state.profile.name=this.value.slice(0,40);saveState();renderBanner();
+ document.getElementById("profileNameLabel").textContent=displayName();});
+document.getElementById("profileNameInput").addEventListener("change",function(){
+ if(!String(this.value||"").trim()){state.profile.name="01";this.value="01";saveState();renderBanner();renderProfile();}});
+setInterval(updateDateTime,1000);
+renderAll();showPage((location.hash||"#inicio").slice(1));maybeAskName();
 if("serviceWorker" in navigator&&location.protocol==="https:"){
  window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}
 </script>
