@@ -266,7 +266,10 @@ input[type=color]{height:3rem;padding:.25rem;cursor:pointer}
 .entry-row .entry-date{flex:1;font-size:.85rem;color:var(--muted)}
 .entry-row .entry-amount{font-weight:700;white-space:nowrap}
 
-/* ===== v2.5: nome, data/hora, saldo = salário + renda extra, carrossel com 3 contas ===== */
+/* ===== v2.6: saldo estilo banco = (salário + renda extra) - contas pagas; extrato ===== */
+.banner .last-move{font-size:.78rem;color:var(--panel-sub);margin-top:.35rem;line-height:1.35}
+.amt-out{color:var(--red);font-weight:800;white-space:nowrap}
+.amt-in{color:var(--green);font-weight:800;white-space:nowrap}
 .banner .datetime{color:var(--panel-sub);font-size:.78rem;margin-top:.15rem;line-height:1.3;text-transform:capitalize}
 .banner .saidas{grid-column:auto}
 .banner .saidas .value,.banner .extra .value{font-size:min(1.05rem,4.9vw)}
@@ -295,8 +298,8 @@ button,label.btn{touch-action:manipulation;-webkit-user-select:none;user-select:
     <div class="banner-top"><div><h1 id="bannerGreeting">Olá, 01</h1><div class="datetime" id="bannerDateTime">—</div></div>
     <button class="eye" id="eyeBtn" type="button" aria-label="Mostrar ou esconder valores da placa">👁️</button></div>
     <div class="banner-grid" id="bannerValues">
-      <div class="saldo"><div class="label">Saldo:</div><div class="value" id="bSaldo">—</div></div>
-      <div class="saidas"><div class="label">Saídas:</div><div class="value" id="bSaidas">—</div></div>
+      <div class="saldo"><div class="label">Saldo:</div><div class="value" id="bSaldo">—</div><div class="last-move" id="lastMovement"></div></div>
+      <div class="saidas"><div class="label">Saídas pagas:</div><div class="value" id="bSaidas">—</div></div>
       <div class="extra"><div class="label">Renda Extra:</div><div class="value" id="bExtra">—</div></div>
     </div>
   </div>
@@ -308,9 +311,12 @@ button,label.btn{touch-action:manipulation;-webkit-user-select:none;user-select:
 
   <div class="card"><div class="card-head"><h2>Resumo</h2><button class="collapse" type="button" aria-label="Encolher ou expandir">˄</button></div>
     <div class="card-body"><div id="summaryList"></div>
-    <p class="small">Salário de novembro fica separado do dezembro esperado.</p></div></div>
+     <p class="small">Salário de novembro fica separado do dezembro esperado.</p></div></div>
 
-  <div class="card"><div class="card-head"><h2>Gastos</h2><button class="collapse" type="button" aria-label="Encolher ou expandir">˄</button></div>
+   <div class="card"><div class="card-head"><h2>Extrato</h2><button class="collapse" type="button" aria-label="Encolher ou expandir">˄</button></div>
+     <div class="card-body"><p class="sub" style="margin:.35rem 0 .5rem">O saldo muda na hora: pagar uma conta desconta, receber um valor soma. Contas ainda não pagas não descontam.</p><div id="movementList"></div></div></div>
+
+   <div class="card"><div class="card-head"><h2>Gastos</h2><button class="collapse" type="button" aria-label="Encolher ou expandir">˄</button></div>
     <div class="card-body"><div class="pie-wrap"><canvas id="pie" width="460" height="460" aria-label="Gráfico de pizza de gastos"></canvas>
     <div id="pieInfo" class="sub">Toque em uma fatia para ver a categoria e a porcentagem.</div>
     <div class="legend" id="pieLegend"></div></div></div></div>
@@ -515,7 +521,7 @@ function initialState(){return {
   {name:"Banco Bradesco S.A. — oferta expirada/não verificada nos detalhes",debt:269.88,offer:53.98}],
  goal:{name:"Posse e porte",target:8000,saved:0},
  goals:[{id:"posse-porte",name:"Posse e porte",target:8000,saved:0,deadline:"",entries:[]}],
- categories:JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),investments:[],closings:[],
+  categories:JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),investments:[],closings:[],movements:[],
  profile:{name:"",avatar:"01",photo:"",wall:"",color:"",themePhoto:"",fontSize:"media",dark:false,panelColor:"#0b5ce6"},exportDone:false,bannerHidden:false
 };}
 
@@ -537,7 +543,17 @@ function migrate(s){
  delete s.vale;
  if(!Array.isArray(s.categories)||!s.categories.length)s.categories=d.categories;
  if(!Array.isArray(s.investments))s.investments=[];
- if(!Array.isArray(s.closings))s.closings=[];
+  if(!Array.isArray(s.closings))s.closings=[];
+  if(!Array.isArray(s.movements))s.movements=[];
+  if(!s.movements.length){
+   var _seed=s.expenses.concat(s.debts).filter(function(it){return it.paid;});
+   if(_seed.length){
+    var _inc=0;(s.incomeNov||[]).forEach(function(i){_inc+=Number(i.amount||0);});(s.incomeDec||[]).forEach(function(i){_inc+=Number(i.amount||0);});
+    var _run=Math.round(_inc*100)/100;
+    s.movements=_seed.map(function(it){var _a=Math.round(itemMax(it)*100)/100;_run=Math.round((_run-_a)*100)/100;
+     return{id:"mov-abertura-"+it.id,date:todayStr(),desc:"Já pago antes desta versão: "+it.name,amount:-_a,balance:_run};});
+   }
+  }
  if(!s.profile||typeof s.profile!=="object")s.profile=d.profile;
  if(typeof s.profile.name!=="string")s.profile.name="";
  if(typeof s.profile.themePhoto!=="string")s.profile.themePhoto="";
@@ -571,6 +587,14 @@ function sum(list){return list.reduce(function(a,i){return a+Number(i.amount||0)
 function itemMin(i){return typeof i.min==="number"?i.min:Number(i.amount||0);}
 function itemMax(i){return typeof i.max==="number"?i.max:Number(i.amount||0);}
 function allAccounts(){return state.expenses.map(function(i){return{item:i,section:"expenses"};}).concat(state.debts.map(function(i){return{item:i,section:"debts"};}));}
+function round2(v){return Math.round(Number(v||0)*100)/100;}
+function paidAmount(i){return round2(itemMax(i));}
+function totalIncome(){return round2(sum(state.incomeNov)+sum(state.incomeDec));}
+function totalPaid(){return round2(allAccounts().reduce(function(a,x){return a+(x.item.paid?paidAmount(x.item):0);},0));}
+function liveBalance(){return round2(totalIncome()-totalPaid());}
+function lastMovement(){return state.movements.length?state.movements[state.movements.length-1]:null;}
+function recordMovement(desc,amount){var a=round2(amount);if(!a||!isFinite(a))return;state.movements.push({id:"mov-"+Date.now()+"-"+(++uid),date:todayStr(),desc:String(desc||""),amount:a,balance:liveBalance()});if(state.movements.length>200)state.movements=state.movements.slice(-200);}
+function logPaidAmountChange(it,oldPaid){if(!it||!it.paid)return;var d=round2(paidAmount(it)-round2(oldPaid));if(!d)return;recordMovement((d>0?"Pagamento maior: ":"Pagamento menor: ")+it.name,-d);}
 function rangeOf(list,pendingOnly){var a=0,b=0;list.forEach(function(i){if(pendingOnly&&i.paid)return;a+=itemMin(i);b+=itemMax(i);});return{min:a,max:b};}
 function fmtDate(d){if(!d)return"Sem vencimento";var p=d.split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:d;}
 function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -587,15 +611,16 @@ function updateDateTime(){
 }
 function renderBanner(){
  var salario=sum(state.incomeNov),extra=sum(state.incomeDec);
- var exp=rangeOf(state.expenses,false),debtsPending=sum(state.debts.filter(function(d){return!d.paid;}));
- var saidasMin=exp.min+debtsPending,saidasMax=exp.max+debtsPending;
+ var paid=totalPaid();
  document.getElementById("bannerGreeting").textContent="Olá, "+displayName();
  updateDateTime();
  var hide=!!state.bannerHidden,vals={
-  bSaldo:money(salario+extra),
-  bSaidas:moneyRangeCompact(saidasMin,saidasMax),bExtra:money(extra)};
+  bSaldo:money(liveBalance()),
+  bSaidas:money(paid),bExtra:money(extra)};
  Object.keys(vals).forEach(function(id){document.getElementById(id).textContent=hide?"R$ ••••":vals[id];});
  document.getElementById("eyeBtn").textContent=hide?"🙈":"👁️";
+ var lm=document.getElementById("lastMovement"),last=lastMovement();
+ if(lm){lm.textContent=hide?"":(!last?"Nenhuma movimentação ainda.":("Última: "+(last.amount<0?"−":"+")+money(Math.abs(last.amount))+" · "+last.desc+" · saldo "+money(liveBalance())));}
 }
 function renderWarnings(){
  var t=todayStr(),today=[],over=[];
@@ -618,7 +643,7 @@ function renderCarousel(){
   '<button class="btn green" type="button" data-pay="'+x.section+":"+esc(it.id)+'">Marcar como Pago</button></div>';}).join("");
  box.querySelectorAll("[data-pay]").forEach(function(btn){btn.addEventListener("click",function(){
    var parts=btn.getAttribute("data-pay").split(":"),sec=parts[0],id=parts.slice(1).join(":");
-   var it=state[sec].find(function(x){return x.id===id;});if(it){it.paid=true;saveState();renderAll();}
+    var it=state[sec].find(function(x){return x.id===id;});if(it&&!it.paid){it.paid=true;recordMovement("Pagamento: "+it.name,-paidAmount(it));saveState();renderAll();}
  });});
  startCarousel();
 }
@@ -639,7 +664,15 @@ function renderSummary(){
  state.incomeDec.forEach(function(i){html+='<div class="row"><div class="main"><strong>'+esc(i.name)+'</strong><p class="note">Renda Extra · dezembro esperado</p></div><strong>'+money(i.amount)+'</strong></div>';});
  html+='<h3>Saídas</h3>';
  allAccounts().forEach(function(x){var i=x.item;html+='<div class="row'+(i.paid?" paid":"")+'"><div class="main"><strong class="name">'+esc(i.name)+'</strong><p class="note">'+esc(i.category||"Outros")+" · "+(i.paid?"Pago":"Pendente")+'</p></div><strong>'+moneyRange(itemMin(i),itemMax(i))+'</strong></div>';});
- document.getElementById("summaryList").innerHTML=html;
+  html+='<div class="total"><span>Saldo atual</span><span>'+money(liveBalance())+'</span></div>';
+  document.getElementById("summaryList").innerHTML=html;
+}
+function renderMovements(){
+ var box=document.getElementById("movementList");if(!box)return;
+ if(!state.movements.length){box.innerHTML='<p class="small">Nenhuma movimentação ainda. Pague uma conta ou receba um valor e ela aparece aqui.</p>';return;}
+ box.innerHTML=state.movements.slice(-20).reverse().map(function(m){
+  var neg=m.amount<0;
+  return '<div class="row"><div class="main"><strong class="name">'+esc(m.desc)+'</strong><p class="note">'+fmtDate(m.date)+' · saldo '+money(m.balance)+'</p></div><strong class="'+(neg?"amt-out":"amt-in")+'">'+(neg?"−":"+")+money(Math.abs(m.amount))+'</strong></div>';}).join("");
 }
 var PIE_COLORS=["#0b4fd6","#12b76a","#f79009","#ee46bc","#6941c6","#06aed4","#f04438","#84cc16","#eab308","#64748b","#14b8a6","#f97316"];
 function renderPie(){
@@ -698,9 +731,11 @@ function renderExtra(){
    '<button class="remove" type="button" aria-label="Remover renda extra">×</button>';
   var inputs=row.querySelectorAll("input");
   inputs[0].addEventListener("input",function(){item.name=this.value;saveState();renderBanner();renderSummary();});
-  inputs[1].addEventListener("input",function(){item.amount=parseAmount(this.value);saveState();renderBanner();renderSummary();
-    document.getElementById("extraTotal").textContent=money(sum(state.incomeDec));});
-  row.querySelector(".remove").addEventListener("click",function(){state.incomeDec.splice(index,1);saveState();renderAll();});
+   inputs[1].addEventListener("input",function(){item.amount=parseAmount(this.value);saveState();renderBanner();renderSummary();
+     document.getElementById("extraTotal").textContent=money(sum(state.incomeDec));});
+   inputs[1].addEventListener("focus",function(){this.setAttribute("data-old",Number(item.amount||0).toFixed(2));});
+   inputs[1].addEventListener("change",function(){var old=parseAmount(this.getAttribute("data-old"));var d=round2(Number(item.amount||0)-old);if(d)recordMovement((d>0?"Recebido: ":"Ajuste: ")+item.name,d);saveState();renderBanner();renderSummary();renderMovements();});
+   row.querySelector(".remove").addEventListener("click",function(){var amt=Number(item.amount||0),nm=item.name;state.incomeDec.splice(index,1);if(amt>0)recordMovement("Renda extra removida: "+nm,-amt);saveState();renderAll();});
   box.appendChild(row);});
  document.getElementById("extraTotal").textContent=money(sum(state.incomeDec));
 }
@@ -731,9 +766,13 @@ function renderAccounts(){
     if((f==="min"||f==="max")&&Number(item.min)>Number(item.max)){if(f==="min")item.max=item.min;else item.min=item.max;}
     saveState();renderBanner();renderWarnings();renderCarousel();renderSummary();renderPie();renderAccountTotals();
   });});
-  row.querySelector("[data-paybtn]").addEventListener("click",function(){item.paid=!item.paid;saveState();renderAll();});
-  row.querySelector(".remove").addEventListener("click",function(){
-    var idx=state[sec].indexOf(item);if(idx>=0)state[sec].splice(idx,1);saveState();renderAll();});
+   row.querySelectorAll("[data-f]").forEach(function(inp){inp.addEventListener("focus",function(){inp.setAttribute("data-old-paid",paidAmount(item).toFixed(2));});inp.addEventListener("change",function(){var f=inp.getAttribute("data-f");if(f==="amount"||f==="min"||f==="max"){logPaidAmountChange(item,parseAmount(inp.getAttribute("data-old-paid")));saveState();renderBanner();renderSummary();renderMovements();}});});
+   row.querySelector("[data-paybtn]").addEventListener("click",function(){item.paid=!item.paid;if(item.paid)recordMovement("Pagamento: "+item.name,-paidAmount(item));else recordMovement("Voltou para pagar: "+item.name,paidAmount(item));saveState();renderAll();});
+   row.querySelector(".remove").addEventListener("click",function(){
+     var wasPaid=!!item.paid,amt=paidAmount(item),nm=item.name;
+     var idx=state[sec].indexOf(item);if(idx>=0)state[sec].splice(idx,1);
+     if(wasPaid&&amt>0)recordMovement("Conta paga excluída: "+nm,amt);
+     saveState();renderAll();});
   box.appendChild(row);});
  renderAccountTotals();
 }
@@ -896,7 +935,7 @@ function applyTheme(){
 }
 function renderAll(){
  document.getElementById("salaryInput").value=Number((state.incomeNov[0]||{}).amount||0).toFixed(2);
- renderBanner();renderWarnings();renderCarousel();renderSummary();renderPie();renderClosings();
+  renderBanner();renderWarnings();renderCarousel();renderSummary();renderMovements();renderPie();renderClosings();
  renderExtra();renderCatGrid();renderAccounts();renderGoals();renderInvestments();renderCatalog();renderSerasa();renderProfile();applyTheme();
 }
 function showPage(id){
@@ -914,6 +953,8 @@ document.getElementById("eyeBtn").addEventListener("click",function(){state.bann
 document.getElementById("salaryInput").addEventListener("input",function(){
  if(!state.incomeNov.length)state.incomeNov.push({id:"nov-salario",name:"Salário de novembro/2026",amount:0,note:""});
  state.incomeNov[0].amount=parseAmount(this.value);saveState();renderBanner();renderSummary();});
+document.getElementById("salaryInput").addEventListener("focus",function(){this.setAttribute("data-old",Number((state.incomeNov[0]||{}).amount||0).toFixed(2));});
+document.getElementById("salaryInput").addEventListener("change",function(){var old=parseAmount(this.getAttribute("data-old"));var d=round2(Number((state.incomeNov[0]||{}).amount||0)-old);if(d)recordMovement((d>0?"Recebido: ":"Ajuste: ")+"Minha Renda",d);saveState();renderBanner();renderSummary();renderMovements();});
 document.getElementById("addExtraBtn").addEventListener("click",function(){
  state.incomeDec.push({id:"extra-"+Date.now()+"-"+(++uid),name:"Nova Renda Extra",amount:0,note:""});saveState();renderAll();});
 function setType(t){selectedType=t;
