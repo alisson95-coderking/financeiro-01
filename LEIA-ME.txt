@@ -1,18 +1,34 @@
-Finanças do 01 — versão iPhone (Tela de Início) — v2.6
-========================================================
+FINANÇAS DO 01 — VERSÃO DEFINITIVA (iPhone / Tela de Início) — v1.2
+====================================================================
 
-Novidade v2.6: saldo estilo banco — Saldo = (Minha Renda + Rendas
-Extras) − contas marcadas como Pagas. Pagar uma conta desconta na
-hora, receber um valor soma na hora; conta ainda não paga não
-desconta. Abaixo do saldo aparece a última movimentação e há um
-card Extrato com o histórico (data, valor e saldo).
+Esta é a versão definitiva do Finanças do 01 (tema vinho, estilo
+PingDin). Não é mais versão temporária. A versão anterior (azul,
+v2.7) ficou guardada como cópia em "financas-01-anterior".
 
-1. Hospede esta pasta (arrastar para o Vercel ou enviar os arquivos
-   para um repositório do GitHub Pages).
-2. Abra o endereço publicado no Safari do iPhone.
-3. Toque em Compartilhar (quadrado com seta para cima).
-4. Toque em "Adicionar à Tela de Início" e confirme.
+Novidades v1.2: nome definitivo "Finanças do 01" (sem "Temporário").
+Mantém: categoria Saúde 💊, nome editável em Config ("Olá, nome" no
+Início), Meta + (sem meta inicial; meta criada pode ser excluída),
+saldo estilo banco (pagar desconta, receber soma), limite mensal,
+quanto pode gastar por dia, planejamento e simulador
+"Posso comprar isso?".
 
-O app abre em tela cheia, com ícone próprio, e os dados ficam
-salvos no aparelho (localStorage). Depois da primeira abertura
-com internet, ele também funciona offline.
+Estado inicial: saldo R$ 152,55 (salário de novembro R$ 1.947
+recebido; pagas de dezembro R$ 1.794,45; a pagar acordo
+R$ 155,67 em 27/12/2026, mercado crédito R$ 278,25 em 28/12/2026
+e parcelas Shopee até 25/04/2027).
+
+INSTALAR / ATUALIZAR
+1. Suba os arquivos desta pasta no repositório do GitHub Pages
+   (financeiro-01) ou arraste a pasta para o Vercel.
+2. Abra o endereço no Safari do iPhone e recarregue a página
+   (se já tiver o ícone na Tela de Início, abra por ele e recarregue;
+   se ainda mostrar a versão antiga, feche e abra de novo).
+3. Para adicionar: Compartilhar → Adicionar à Tela de Início.
+
+Os dados ficam salvos só no aparelho (localStorage) e a atualização
+preserva lançamentos, nome e meta já salvos. Depois da primeira
+abertura com internet, funciona offline. Para mover os dados entre
+aparelhos/versões, use Config → Exportar/Importar JSON.
+
+Lançamento automático por notificação de banco funciona via Redmi /
+espaço Muse, não dentro deste app web do iPhone.
