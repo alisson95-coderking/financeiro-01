@@ -55,6 +55,12 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;ba
 .catbar .bar{margin:0}.catbar .bar i{background:var(--main2)}
 .themeBtns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.themeBtns button{border:2px solid transparent;border-radius:12px;padding:12px 4px;color:#fff;font-weight:800}
 .progress{height:12px;background:#eee;border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--green)}
+.avatar{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.22);border:2px solid rgba(255,255,255,.55);display:grid;place-items:center;font-size:20px;font-weight:800;color:#fff;overflow:hidden;flex:0 0 auto}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar.bigA{width:88px;height:88px;font-size:36px;background:var(--soft);color:var(--main);border-color:var(--soft);margin:6px auto}
+.avatar.cfgA{width:72px;height:72px;font-size:30px;background:var(--soft);color:var(--main);border-color:var(--soft)}
+.profileHead{display:flex;align-items:center;gap:12px;min-width:0}
+.btn:disabled{opacity:.45}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(160px + env(safe-area-inset-bottom));background:#111;color:#fff;padding:11px 16px;border-radius:99px;display:none;z-index:40;font-weight:700}
 </style>
 </head>
@@ -62,7 +68,7 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;ba
 <main>
 <section id="page-inicio" class="page on">
  <div class="panel">
-  <div class="row"><b id="greeting">Olá</b><span class="small">Finanças do 01</span></div>
+  <div class="row"><div class="profileHead"><div class="avatar" id="homeAvatar">👤</div><b id="greeting">Olá</b></div><span class="small">Finanças do 01</span></div>
   <div class="small" style="margin-top:10px">👛 Saldo das contas</div>
   <div class="big" id="saldo">R$ 0,00</div>
   <div class="small">Reservas já descontadas · hoje</div>
@@ -114,9 +120,20 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;ba
 </section>
 <section id="page-config" class="page">
  <h2>Config</h2>
- <p class="muted">Finanças do 01 v1.2 · categoria Saúde 💊</p>
+ <p class="muted" style="padding:0 14px">Finanças do 01 v1.3 · perfil com foto · categoria Saúde 💊</p>
  <div class="white">
+  <h3>Meu perfil</h3>
+  <div class="row" style="justify-content:flex-start">
+    <div class="avatar cfgA" id="cfgAvatar">👤</div>
+    <div>
+      <label class="btn light" style="display:inline-block;margin:0">Trocar foto<input id="cfgPhoto" type="file" accept="image/*" hidden></label>
+      <button class="btn light" id="cfgRemovePhoto" onclick="removeCfgPhoto()">Remover foto</button>
+    </div>
+  </div>
   <label>Seu nome (como deseja ser chamada?)</label><input id="cfgName" type="text" placeholder="Ex.: Maria" autocomplete="name">
+  <p><button class="btn main" onclick="saveProfile()">Salvar perfil</button></p>
+ </div>
+ <div class="white">
   <label>Limite mensal (R$)</label><input id="cfgLimit" type="number" step="0.01" min="0">
   <label>Próximo salário</label><input id="cfgSalary" type="date">
   <p><button class="btn main" onclick="saveConfig()">Salvar</button></p>
@@ -173,12 +190,23 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;ba
  <div class="row"><h3>Planejamento</h3><button class="btn light" onclick="closeModal('planModal')">✕</button></div>
  <div id="planBody"></div>
 </div></div>
+<div class="modal" id="profileModal"><div class="sheet">
+ <h3 style="text-align:center;font-size:21px">Crie seu perfil</h3>
+ <p class="muted" style="text-align:center">Como você quer ser chamada no app? A foto é opcional.</p>
+ <div class="avatar bigA" id="profAvatar">👤</div>
+ <p style="text-align:center"><label class="btn light" style="display:inline-block;margin:0">📷 Escolher foto<input id="profPhoto" type="file" accept="image/*" hidden></label>
+ <button class="btn light" id="profRemovePhoto" onclick="removeProfPhoto()" style="display:none">Remover foto</button></p>
+ <label>Seu nome (como deseja ser chamada?)</label><input id="profName" type="text" placeholder="Ex.: Maria" autocomplete="name">
+ <p><button class="btn main" style="width:100%" onclick="saveProfileModal()">Salvar perfil</button></p>
+ <p><button class="btn light" style="width:100%" onclick="skipProfile()">Pular por agora</button></p>
+ <p class="muted" style="text-align:center">Você pode editar nome e foto depois em Config.</p>
+</div></div>
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
 var KEY="financas01-temporario-v1";
 var CATS={Moradia:"🏠",Contas:"💡",Transporte:"🚗",Alimentação:"🛒",Assinaturas:"📺",Empréstimos:"💳",Compras:"🛍️",Família:"👨‍👩‍👧",Saúde:"💊",Trabalho:"🧰",Salário:"💰",Pet:"🐶",Outros:"📌"};
-var SEED_VERSION=6;
+var SEED_VERSION=7;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function seed(){
  var tx=[],add=function(type,name,cat,method,date,amount,status){tx.push({id:uid()+tx.length,type:type,name:name,cat:cat,method:method,date:date,amount:amount,status:status})};
@@ -201,10 +229,17 @@ function seed(){
  add("out","Shopee SParcelado jan","Compras","Crédito","2027-02-25",43.95,"pending");
  add("out","Shopee SParcelado fev","Compras","Crédito","2027-03-25",43.95,"pending");
  add("out","Shopee SParcelado mar","Compras","Crédito","2027-04-25",43.95,"pending");
- return {seedVersion:SEED_VERSION,tx:tx,settings:{name:"",limit:5700,nextSalary:"2026-12-31",theme:"vinho"},goal:null};
+ return {seedVersion:SEED_VERSION,tx:tx,settings:{name:"",photo:"",profileCreated:false,limit:5700,nextSalary:"2026-12-31",theme:"vinho"},goal:null};
 }
 var state;
 try{state=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){state=seed()}
+function normalizeProfile(st){
+ if(typeof st.settings.name!=="string")st.settings.name="";
+ if(typeof st.settings.photo!=="string")st.settings.photo="";
+ st.settings.profileCreated=!!st.settings.profileCreated;
+ if(st.settings.name.trim())st.settings.profileCreated=true;
+ return st;
+}
 if(!state.tx||!state.settings||!state.seedVersion){state=seed()}
 else if(state.seedVersion<SEED_VERSION){
  if(state.seedVersion<3)state.goal=null;
@@ -220,8 +255,9 @@ else if(state.seedVersion<SEED_VERSION){
  });
  state.seedVersion=SEED_VERSION;
 }
+normalizeProfile(state);
 try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){return false}}
 function brl(v){return v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
 function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function monthOf(s){return (s||"").slice(0,7)}
@@ -303,7 +339,11 @@ function render(){
  }
  var nm=(state.settings.name||"").trim();
  document.getElementById("greeting").textContent=nm?"Olá, "+nm:"Olá";
- if(document.activeElement!==document.getElementById("cfgName"))document.getElementById("cfgName").value=state.settings.name||"";
+ paintAvatar(document.getElementById("homeAvatar"),state.settings.photo,nm);
+ paintAvatar(document.getElementById("cfgAvatar"),cfgPendingPhoto!==undefined?cfgPendingPhoto:state.settings.photo,
+   (document.getElementById("cfgName").value||nm).trim());
+ document.getElementById("cfgRemovePhoto").disabled=!(cfgPendingPhoto!==undefined?cfgPendingPhoto:state.settings.photo);
+ if(!cfgNameDirty&&document.activeElement!==document.getElementById("cfgName"))document.getElementById("cfgName").value=state.settings.name||"";
  document.getElementById("cfgLimit").value=state.settings.limit;
  document.getElementById("cfgSalary").value=state.settings.nextSalary;
  save();
@@ -390,8 +430,92 @@ function deleteGoal(){
   state.goal=null;render();toast("Meta excluída");
  }
 }
+var profPendingPhoto=undefined,cfgPendingPhoto=undefined,cfgNameDirty=false;
+function avatarInitial(name){var n=(name||"").trim();return n?n.charAt(0).toUpperCase():"👤"}
+function paintAvatar(el,photo,name){
+ if(!el)return;
+ if(photo){el.innerHTML='<img alt="Foto de perfil">';el.querySelector("img").src=photo}
+ else el.textContent=avatarInitial(name);
+}
+function needsProfile(st){st=st||state;return !st.settings.profileCreated&&!(st.settings.name||"").trim()}
+function fitSize(w,h,max){
+ max=max||512;if(!w||!h)return{w:max,h:max};
+ var scale=Math.min(1,max/Math.max(w,h));
+ return{w:Math.max(1,Math.round(w*scale)),h:Math.max(1,Math.round(h*scale))};
+}
+function processPhotoFile(file,cb){
+ if(!file)return;
+ if(file.type&&file.type.indexOf("image/")!==0){toast("Escolha uma imagem");return}
+ var reader=new FileReader();
+ reader.onload=function(){
+  var img=new Image();
+  img.onload=function(){
+   try{
+    var size=fitSize(img.naturalWidth||img.width,img.naturalHeight||img.height,512);
+    var canvas=document.createElement("canvas");canvas.width=size.w;canvas.height=size.h;
+    var ctx=canvas.getContext("2d");ctx.fillStyle="#fff";ctx.fillRect(0,0,size.w,size.h);
+    ctx.drawImage(img,0,0,size.w,size.h);
+    var q=0.82,out=canvas.toDataURL("image/jpeg",q);
+    while(out.length>400000&&q>0.45){q-=0.12;out=canvas.toDataURL("image/jpeg",q)}
+    cb(out);
+   }catch(e){toast("Não foi possível usar essa foto")}
+  };
+  img.onerror=function(){toast("Não foi possível abrir essa foto")};
+  img.src=reader.result;
+ };
+ reader.onerror=function(){toast("Não foi possível ler essa foto")};
+ reader.readAsDataURL(file);
+}
+function refreshProfPreview(){
+ var photo=profPendingPhoto!==undefined?profPendingPhoto:state.settings.photo;
+ paintAvatar(document.getElementById("profAvatar"),photo,document.getElementById("profName").value);
+ document.getElementById("profRemovePhoto").style.display=photo?"":"none";
+}
+function maybeShowProfile(){
+ if(!needsProfile()){closeModal("profileModal");return false}
+ profPendingPhoto=undefined;
+ document.getElementById("profName").value=state.settings.name||"";
+ refreshProfPreview();
+ document.getElementById("profileModal").classList.add("on");
+ return true;
+}
+function removeProfPhoto(){profPendingPhoto="";refreshProfPreview()}
+function saveProfileModal(){
+ var name=document.getElementById("profName").value.trim();
+ if(!name){toast("Digite seu nome ou toque em Pular por agora");return}
+ state.settings.name=name;
+ if(profPendingPhoto!==undefined)state.settings.photo=profPendingPhoto;
+ state.settings.profileCreated=true;profPendingPhoto=undefined;cfgNameDirty=false;
+ closeModal("profileModal");render();
+ toast(save()?"Perfil criado ✓":"Perfil criado, mas a foto era grande demais para salvar");
+}
+function skipProfile(){
+ state.settings.profileCreated=true;profPendingPhoto=undefined;
+ closeModal("profileModal");render();save();
+ toast("Sem problema — crie depois em Config");
+}
+function removeCfgPhoto(){cfgPendingPhoto="";render()}
+function saveProfile(){
+ var name=document.getElementById("cfgName").value.trim();
+ state.settings.name=name;
+ if(cfgPendingPhoto!==undefined)state.settings.photo=cfgPendingPhoto;
+ if(name)state.settings.profileCreated=true;
+ cfgPendingPhoto=undefined;cfgNameDirty=false;render();
+ toast(save()?"Perfil salvo ✓":"Foto grande demais para salvar neste aparelho");
+}
+document.getElementById("profPhoto").addEventListener("change",function(e){
+ var f=e.target.files&&e.target.files[0];e.target.value="";
+ processPhotoFile(f,function(dataUrl){profPendingPhoto=dataUrl;refreshProfPreview()});
+});
+document.getElementById("cfgPhoto").addEventListener("change",function(e){
+ var f=e.target.files&&e.target.files[0];e.target.value="";
+ processPhotoFile(f,function(dataUrl){cfgPendingPhoto=dataUrl;render();toast("Foto pronta — toque em Salvar perfil")});
+});
+document.getElementById("profName").addEventListener("input",refreshProfPreview);
+document.getElementById("cfgName").addEventListener("input",function(){cfgNameDirty=true;render()});
 function saveConfig(){
  state.settings.name=document.getElementById("cfgName").value.trim();
+ if(state.settings.name)state.settings.profileCreated=true;
  state.settings.limit=parseFloat(document.getElementById("cfgLimit").value)||0;
  state.settings.nextSalary=document.getElementById("cfgSalary").value||state.settings.nextSalary;
  render();toast("Configurações salvas ✓");
@@ -410,13 +534,17 @@ document.getElementById("importFile").addEventListener("change",function(e){
  var f=e.target.files[0];if(!f)return;
  f.text().then(function(txt){
    var data=JSON.parse(txt);
-   if(data&&Array.isArray(data.tx)&&data.settings){state=data;state.goal=(data.seedVersion||0)<3?null:(state.goal||null);if(typeof state.settings.name!=="string")state.settings.name="";state.seedVersion=SEED_VERSION;render();toast("Backup importado ✓")}
+   if(data&&Array.isArray(data.tx)&&data.settings){state=data;state.goal=(data.seedVersion||0)<3?null:(state.goal||null);normalizeProfile(state);cfgPendingPhoto=undefined;cfgNameDirty=false;state.seedVersion=SEED_VERSION;render();toast("Backup importado ✓");maybeShowProfile()}
    else toast("Arquivo inválido");
  }).catch(function(){toast("Arquivo inválido")});
 });
-function resetData(){if(confirm("Restaurar os dados iniciais? Suas edições serão apagadas.")){state=seed();render();toast("Dados restaurados")}}
-document.querySelectorAll(".modal").forEach(function(m){m.addEventListener("click",function(e){if(e.target===m)m.classList.remove("on")})});
+function resetData(){if(confirm("Restaurar os dados iniciais? Suas edições serão apagadas.")){state=seed();cfgPendingPhoto=undefined;cfgNameDirty=false;render();toast("Dados restaurados");maybeShowProfile()}}
+document.querySelectorAll(".modal").forEach(function(m){m.addEventListener("click",function(e){
+ if(e.target!==m)return;
+ if(m.id==="profileModal")skipProfile();else m.classList.remove("on");
+})});
 render();
+maybeShowProfile();
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
  navigator.serviceWorker.register("sw.js").catch(function(){});
 }

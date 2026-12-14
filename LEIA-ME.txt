@@ -1,13 +1,19 @@
-FINANÇAS DO 01 — VERSÃO DEFINITIVA (iPhone / Tela de Início) — v1.2
+FINANÇAS DO 01 — VERSÃO DEFINITIVA (iPhone / Tela de Início) — v1.3
 ====================================================================
 
 Esta é a versão definitiva do Finanças do 01 (tema vinho, estilo
 PingDin). Não é mais versão temporária. A versão anterior (azul,
 v2.7) ficou guardada como cópia em "financas-01-anterior".
 
-Novidades v1.2: nome definitivo "Finanças do 01" (sem "Temporário").
-Mantém: categoria Saúde 💊, nome editável em Config ("Olá, nome" no
-Início), Meta + (sem meta inicial; meta criada pode ser excluída),
+Novidades v1.3: criação de perfil na primeira abertura (nome como
+deseja ser chamada + foto opcional, com "Pular por agora" sem insistir
+depois). O perfil aparece no topo do Início (foto ou inicial do nome
++ "Olá, nome") e pode ser editado em Config → Meu perfil (trocar
+nome, trocar/remover foto, Salvar perfil). A foto é reduzida no
+aparelho (máx. 512px) antes de salvar. Quem já tinha nome salvo não
+vê a tela de criação. Nome/foto vão junto no Exportar/Importar JSON.
+Mantém: nome definitivo "Finanças do 01", categoria Saúde 💊,
+Meta + (sem meta inicial; meta criada pode ser excluída),
 saldo estilo banco (pagar desconta, receber soma), limite mensal,
 quanto pode gastar por dia, planejamento e simulador
 "Posso comprar isso?".
@@ -26,7 +32,7 @@ INSTALAR / ATUALIZAR
 3. Para adicionar: Compartilhar → Adicionar à Tela de Início.
 
 Os dados ficam salvos só no aparelho (localStorage) e a atualização
-preserva lançamentos, nome e meta já salvos. Depois da primeira
+preserva lançamentos, nome, foto e meta já salvos. Depois da primeira
 abertura com internet, funciona offline. Para mover os dados entre
 aparelhos/versões, use Config → Exportar/Importar JSON.
 
