@@ -120,7 +120,7 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;ba
 </section>
 <section id="page-config" class="page">
  <h2>Config</h2>
- <p class="muted" style="padding:0 14px">Finanças do 01 v1.3 · perfil com foto · categoria Saúde 💊</p>
+ <p class="muted" style="padding:0 14px">Finanças do 01 v1.4 · perfil com foto · categoria Saúde 💊</p>
  <div class="white">
   <h3>Meu perfil</h3>
   <div class="row" style="justify-content:flex-start">
@@ -206,7 +206,7 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;ba
 "use strict";
 var KEY="financas01-temporario-v1";
 var CATS={Moradia:"🏠",Contas:"💡",Transporte:"🚗",Alimentação:"🛒",Assinaturas:"📺",Empréstimos:"💳",Compras:"🛍️",Família:"👨‍👩‍👧",Saúde:"💊",Trabalho:"🧰",Salário:"💰",Pet:"🐶",Outros:"📌"};
-var SEED_VERSION=7;
+var SEED_VERSION=8;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function seed(){
  var tx=[],add=function(type,name,cat,method,date,amount,status){tx.push({id:uid()+tx.length,type:type,name:name,cat:cat,method:method,date:date,amount:amount,status:status})};
@@ -339,7 +339,7 @@ function render(){
  }
  var nm=(state.settings.name||"").trim();
  document.getElementById("greeting").textContent=nm?"Olá, "+nm:"Olá";
- paintAvatar(document.getElementById("homeAvatar"),state.settings.photo,nm);
+ paintAvatar(document.getElementById("homeAvatar"),cfgPendingPhoto!==undefined?cfgPendingPhoto:state.settings.photo,nm);
  paintAvatar(document.getElementById("cfgAvatar"),cfgPendingPhoto!==undefined?cfgPendingPhoto:state.settings.photo,
    (document.getElementById("cfgName").value||nm).trim());
  document.getElementById("cfgRemovePhoto").disabled=!(cfgPendingPhoto!==undefined?cfgPendingPhoto:state.settings.photo);
@@ -494,7 +494,7 @@ function skipProfile(){
  closeModal("profileModal");render();save();
  toast("Sem problema — crie depois em Config");
 }
-function removeCfgPhoto(){cfgPendingPhoto="";render()}
+function removeCfgPhoto(){cfgPendingPhoto=undefined;state.settings.photo="";save();render();toast("Foto removida")}
 function saveProfile(){
  var name=document.getElementById("cfgName").value.trim();
  state.settings.name=name;
@@ -509,11 +509,12 @@ document.getElementById("profPhoto").addEventListener("change",function(e){
 });
 document.getElementById("cfgPhoto").addEventListener("change",function(e){
  var f=e.target.files&&e.target.files[0];e.target.value="";
- processPhotoFile(f,function(dataUrl){cfgPendingPhoto=dataUrl;render();toast("Foto pronta — toque em Salvar perfil")});
+ processPhotoFile(f,function(dataUrl){cfgPendingPhoto=undefined;state.settings.photo=dataUrl;state.settings.profileCreated=true;var ok=save();render();toast(ok?"Foto de perfil salva ✓":"Foto grande demais para salvar neste aparelho")});
 });
 document.getElementById("profName").addEventListener("input",refreshProfPreview);
 document.getElementById("cfgName").addEventListener("input",function(){cfgNameDirty=true;render()});
 function saveConfig(){
+ if(cfgPendingPhoto!==undefined){state.settings.photo=cfgPendingPhoto;cfgPendingPhoto=undefined}
  state.settings.name=document.getElementById("cfgName").value.trim();
  if(state.settings.name)state.settings.profileCreated=true;
  state.settings.limit=parseFloat(document.getElementById("cfgLimit").value)||0;
