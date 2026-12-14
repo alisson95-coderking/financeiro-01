@@ -1,15 +1,16 @@
-FINANÇAS DO 01 — VERSÃO DEFINITIVA (iPhone / Tela de Início) — v1.7
+FINANÇAS DO 01 — VERSÃO DEFINITIVA (iPhone / Tela de Início) — v1.8
 ====================================================================
 
 Esta é a versão definitiva do Finanças do 01 (estilo PingDin).
 Não é mais versão temporária. A versão anterior (azul) ficou
 guardada como cópia em "financas-01-anterior".
 
-Novidades v1.7: TEMA ESCURO EM TODAS AS PÁGINAS (Início, Gastos,
-Análises e Config) — painel principal quase preto com toque vinho,
-fundo abaixo do painel bem escuro, cards, listas, campos, modais e
-menu inferior escuros, com letras claras e contraste pensado para
-não atrapalhar a leitura. Os temas Vinho/Azul/Verde/Preto mudam só
+Novidades v1.8: CONTAS SEPARADAS POR MÊS + CALENDÁRIO — Início,
+Gastos e Análises mostram só o mês selecionado (‹ mês/ano › e
+botão Hoje); conta de outro mês só aparece no mês dela. Botão
+📅 Calendário abre a grade do mês com valores nos dias de
+vencimento; tocar num dia lista as contas/entradas daquele dia.
+Tema escuro em todas as páginas continua. Os temas Vinho/Azul/Verde/Preto mudam só
 a cor de destaque; o fundo continua escuro nos quatro.
 
 Mantém: criação de perfil (nome + foto opcional, editável em
@@ -28,7 +29,7 @@ INSTALAR / ATUALIZAR
 2. Abra o endereço no Safari do iPhone e recarregue a página
    (se já tiver o ícone na Tela de Início, abra por ele e recarregue;
    se ainda mostrar a versão antiga, feche e abra de novo).
-   Confira em Config: "Finanças do 01 v1.7".
+   Confira em Config: "Finanças do 01 v1.8".
 3. Para adicionar: Compartilhar → Adicionar à Tela de Início.
 
 Os dados ficam salvos só no aparelho (localStorage). Depois da
