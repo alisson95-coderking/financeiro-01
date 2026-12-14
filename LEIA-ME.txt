@@ -1,11 +1,20 @@
-FINANÇAS DO 01 — VERSÃO DEFINITIVA (iPhone / Tela de Início) — v1.9
+FINANÇAS DO 01 — VERSÃO DEFINITIVA (iPhone / Tela de Início) — v2.0
 ====================================================================
 
 Esta é a versão definitiva do Finanças do 01 (estilo PingDin).
 Não é mais versão temporária. A versão anterior (azul) ficou
 guardada como cópia em "financas-01-anterior".
 
-Novidades v1.9: Início, Gastos e Análises mostram só o mês atual,
+Novidades v2.0: opção "Compra parcelada" no novo lançamento —
+informe valor total, número de parcelas e data da primeira;
+o valor da parcela é calculado (editável) e a prévia mostra
+cada parcela com mês e valor. Ao salvar, cada parcela vira um
+lançamento "Nome (1/N)", "Nome (2/N)"... no seu próprio mês
+(mesmo dia, ajustando fim de mês: 31/01 → 28/02 → 31/03),
+visível no Calendário. Primeira parcela pode já nascer paga.
+Editar/excluir uma parcela pergunta o alcance: só esta, esta e
+as próximas, ou todas. Mantém v1.9: Início, Gastos e Análises
+mostram só o mês atual,
 sem seletor de mês. Abaixo do painel, o botão 📅 Calendário fica
 à esquerda e a data de hoje (dd/mm/aaaa) à direita. A navegação
 ‹ mês/ano › e o botão Hoje ficam só dentro do Calendário, para ver
@@ -29,7 +38,7 @@ INSTALAR / ATUALIZAR
 2. Abra o endereço no Safari do iPhone e recarregue a página
    (se já tiver o ícone na Tela de Início, abra por ele e recarregue;
    se ainda mostrar a versão antiga, feche e abra de novo).
-   Confira em Config: "Finanças do 01 v1.9".
+   Confira em Config: "Finanças do 01 v2.0".
 3. Para adicionar: Compartilhar → Adicionar à Tela de Início.
 
 Os dados ficam salvos só no aparelho (localStorage). Depois da

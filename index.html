@@ -81,6 +81,11 @@ input:focus,select:focus{outline:2px solid var(--main2);outline-offset:1px}
 .calDay .dots{font-size:10px;line-height:1.2;min-height:12px}
 .calDay .calAmt{font-size:9.5px;font-weight:800;color:#fbbf24;white-space:nowrap;overflow:hidden}
 .calDay .calAmt.in{color:var(--green)}
+.parcelBox{border:1px solid var(--line);background:var(--surface2);border-radius:14px;padding:4px 12px 12px;margin-top:12px}
+.parcelPreview{max-height:180px;overflow:auto;margin-top:10px;border-top:1px solid var(--line)}
+.parcelPreview div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.checkRow{display:flex;align-items:center;gap:9px;font-size:15px;color:var(--ink);margin:14px 0 2px}
+.checkRow input{width:auto;transform:scale(1.25)}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(160px + env(safe-area-inset-bottom));background:#26262c;border:1px solid var(--line);color:#fff;padding:11px 16px;border-radius:99px;display:none;z-index:40;font-weight:700;box-shadow:0 10px 24px rgba(0,0,0,.5)}
 </style>
 </head>
@@ -151,7 +156,7 @@ input:focus,select:focus{outline:2px solid var(--main2);outline-offset:1px}
 </section>
 <section id="page-config" class="page">
  <h2>Config</h2>
- <p class="muted" style="padding:0 14px">Finanças do 01 v1.9 · calendário + data de hoje · tema escuro · detecção do banco · categoria Saúde 💊</p>
+ <p class="muted" style="padding:0 14px">Finanças do 01 v2.0 · compra parcelada · calendário + data de hoje · tema escuro · detecção do banco · categoria Saúde 💊</p>
  <div class="white">
   <h3>Meu perfil</h3>
   <div class="row" style="justify-content:flex-start">
@@ -207,8 +212,30 @@ input:focus,select:focus{outline:2px solid var(--main2);outline-offset:1px}
   <div><label>Tipo</label><select id="fType"><option value="out">Despesa</option><option value="in">Entrada</option></select></div>
   <div><label>Status</label><select id="fStatus"><option value="pending">A pagar / a receber</option><option value="paid">Pago / recebido</option></select></div>
  </div>
- <label>Nome</label><input id="fName" placeholder="Ex.: Aluguel">
- <div class="grid2">
+ <label>Nome</label><input id="fName" placeholder="Ex.: Aluguel" oninput="parcelPreview()">
+ <label class="checkRow" id="parcelToggleRow"><input id="fParcelada" type="checkbox" onchange="toggleParcel()"> 🛍️ Compra parcelada</label>
+ <div class="parcelBox" id="parcelBox" style="display:none">
+  <div class="grid2">
+   <div><label>Valor total (R$)</label><input id="fTotal" type="number" step="0.01" min="0" oninput="parcelCalc(false)"></div>
+   <div><label>Número de parcelas</label><input id="fQtd" type="number" step="1" min="2" max="72" value="2" oninput="parcelCalc(false)"></div>
+  </div>
+  <div class="grid2">
+   <div><label>Valor da parcela (R$)</label><input id="fParcela" type="number" step="0.01" min="0" oninput="parcelCalc(true)"></div>
+   <div><label>Data da primeira parcela</label><input id="fFirstDate" type="date" oninput="parcelPreview()"></div>
+  </div>
+  <label class="checkRow"><input id="fFirstPaid" type="checkbox" onchange="parcelPreview()"> Primeira parcela já paga</label>
+  <div class="parcelPreview" id="parcelPreview"></div>
+ </div>
+ <div class="parcelBox" id="seriesBox" style="display:none">
+  <p class="muted" id="seriesInfo" style="margin:10px 0 0"></p>
+  <label>Aplicar edição / exclusão em</label>
+  <select id="fSeriesScope">
+   <option value="only">Somente esta parcela</option>
+   <option value="remaining">Esta e as próximas parcelas</option>
+   <option value="all">Todas as parcelas da compra</option>
+  </select>
+ </div>
+ <div class="grid2" id="singleAmountRow">
   <div><label>Valor (R$)</label><input id="fAmount" type="number" step="0.01" min="0"></div>
   <div><label>Data / vencimento</label><input id="fDate" type="date"></div>
  </div>
@@ -245,7 +272,7 @@ input:focus,select:focus{outline:2px solid var(--main2);outline-offset:1px}
 "use strict";
 var KEY="financas01-temporario-v1";
 var CATS={Moradia:"🏠",Contas:"💡",Transporte:"🚗",Alimentação:"🛒",Assinaturas:"📺",Empréstimos:"💳",Compras:"🛍️",Família:"👨‍👩‍👧",Saúde:"💊",Trabalho:"🧰",Salário:"💰",Pet:"🐶",Outros:"📌"};
-var SEED_VERSION=10;
+var SEED_VERSION=11;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function seed(){
  return {seedVersion:SEED_VERSION,tx:[],bankSeen:[],settings:{name:"",photo:"",profileCreated:false,limit:0,nextSalary:"",theme:"vinho"},goal:null};
@@ -283,6 +310,27 @@ function goMonth(m){calMonth=m;selDay="";render();go("calendario")}
 function openCalendar(){calMonth=curMonth();selDay=todayStr();render();go("calendario")}
 function pickDay(d){selDay=d;render()}
 function fmtDate(s){if(!s)return"";var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
+function round2(v){return Math.round((parseFloat(v)||0)*100)/100}
+function addMonthsClamp(dateStr,months){
+ var p=String(dateStr||todayStr()).split("-"),y=parseInt(p[0],10),m=parseInt(p[1],10)-1,d=parseInt(p[2],10);
+ var total=y*12+m+months,ty=Math.floor(total/12),tm=total-ty*12;
+ var last=new Date(ty,tm+1,0).getDate();
+ return ty+"-"+String(tm+1).padStart(2,"0")+"-"+String(Math.min(d,last)).padStart(2,"0");
+}
+function stripParcelSuffix(name){return String(name||"").replace(/\s*\(\d+\/\d+\)\s*$/,"").trim()}
+function installmentPlan(total,qtd,parcela,firstDate,baseName,manualParcela){
+ qtd=Math.max(2,Math.min(72,parseInt(qtd,10)||0));
+ total=round2(total);parcela=round2(parcela);
+ var auto=qtd?round2(total/qtd):0,items=[];
+ for(var i=1;i<=qtd;i++){
+  var amt;
+  if(manualParcela)amt=parcela;
+  else amt=i<qtd?auto:round2(total-auto*(qtd-1));
+  items.push({index:i,count:qtd,name:stripParcelSuffix(baseName)+" ("+i+"/"+qtd+")",
+   amount:amt,date:addMonthsClamp(firstDate,i-1)});
+ }
+ return items;
+}
 function sums(m){
  m=m||curMonth();var saldo=0,gastos=0,pago=0,aPagar=0,entradas=0,aReceber=0;
  state.tx.forEach(function(t){
@@ -417,6 +465,60 @@ document.getElementById("filters").addEventListener("click",function(e){
 });
 function toast(msg){var t=document.getElementById("toast");t.textContent=msg;t.style.display="block";setTimeout(function(){t.style.display="none"},2200)}
 function closeModal(id){document.getElementById(id).classList.remove("on")}
+var parcelManual=false;
+function isParcelada(){return document.getElementById("fParcelada").checked}
+function toggleParcel(){
+ var on=isParcelada();
+ document.getElementById("parcelBox").style.display=on?"":"none";
+ document.getElementById("singleAmountRow").style.display=on?"none":"";
+ if(on){
+  document.getElementById("fType").value="out";
+  if(!document.getElementById("fTotal").value)document.getElementById("fTotal").value=document.getElementById("fAmount").value||"";
+  if(!document.getElementById("fFirstDate").value)document.getElementById("fFirstDate").value=document.getElementById("fDate").value||todayStr();
+  document.getElementById("fFirstPaid").checked=document.getElementById("fStatus").value==="paid";
+  parcelCalc(false);
+ }
+}
+function parcelCalc(manual){
+ parcelManual=!!manual;
+ var total=parseFloat(document.getElementById("fTotal").value)||0;
+ var qtd=parseInt(document.getElementById("fQtd").value,10)||0;
+ if(!manual&&total>0&&qtd>=2)document.getElementById("fParcela").value=round2(total/qtd).toFixed(2);
+ parcelPreview();
+}
+function currentPlan(){
+ return installmentPlan(document.getElementById("fTotal").value,document.getElementById("fQtd").value,
+  document.getElementById("fParcela").value,document.getElementById("fFirstDate").value||todayStr(),
+  document.getElementById("fName").value.trim()||"Compra",parcelManual);
+}
+function parcelPreview(){
+ var box=document.getElementById("parcelPreview");
+ if(!box||!isParcelada())return;
+ var qtd=parseInt(document.getElementById("fQtd").value,10)||0;
+ var total=parseFloat(document.getElementById("fTotal").value)||0;
+ var parcela=parseFloat(document.getElementById("fParcela").value)||0;
+ if(qtd<2||qtd>72||parcela<=0||(!parcelManual&&total<=0)){
+  box.innerHTML='<p class="muted">Preencha valor total e número de parcelas (2 a 72) para ver a prévia.</p>';return;
+ }
+ var plan=currentPlan(),sum=plan.reduce(function(a,x){return a+x.amount},0);
+ var firstPaid=document.getElementById("fFirstPaid").checked;
+ box.innerHTML='<p class="muted" style="margin:10px 0 2px"><b>Prévia:</b> '+qtd+' parcelas · total '+brl(round2(sum))+' — cada parcela cai no seu mês no Calendário.</p>'+
+  plan.map(function(x){
+   return '<div><span>'+esc(x.name)+' · '+fmtDate(x.date)+'</span><b>'+brl(x.amount)+
+    ' <span class="seal '+(x.index===1&&firstPaid?"paid":"pending")+'">'+(x.index===1&&firstPaid?"✓ Pago":"A pagar")+'</span></b></div>';
+  }).join("");
+}
+function seriesItems(t){
+ if(!t||!t.seriesId)return[];
+ return state.tx.filter(function(x){return x.seriesId===t.seriesId})
+  .sort(function(a,b){return (a.parcelIndex||0)-(b.parcelIndex||0)});
+}
+function scopedSeries(t){
+ var scope=document.getElementById("fSeriesScope").value,all=seriesItems(t);
+ if(scope==="all")return all;
+ if(scope==="remaining")return all.filter(function(x){return (x.parcelIndex||0)>=(t.parcelIndex||0)});
+ return[t];
+}
 function openForm(id){
  var sel=document.getElementById("fCat");
  sel.innerHTML=Object.keys(CATS).map(function(c){return '<option>'+c+"</option>"}).join("");
@@ -431,21 +533,87 @@ function openForm(id){
  sel.value=t?t.cat:"Outros";
  document.getElementById("fMethod").value=t?t.method:"Pix";
  document.getElementById("deleteBtn").style.display=t?"":"none";
+ // parcelada reset
+ parcelManual=false;
+ document.getElementById("fParcelada").checked=false;
+ document.getElementById("parcelBox").style.display="none";
+ document.getElementById("singleAmountRow").style.display="";
+ document.getElementById("fTotal").value=t?t.amount:"";
+ document.getElementById("fQtd").value=2;
+ document.getElementById("fParcela").value="";
+ document.getElementById("fFirstDate").value=t?t.date:todayStr();
+ document.getElementById("fFirstPaid").checked=t?t.status==="paid":false;
+ var inSeries=!!(t&&t.seriesId);
+ document.getElementById("parcelToggleRow").style.display=inSeries?"none":"";
+ document.getElementById("seriesBox").style.display=inSeries?"":"none";
+ if(inSeries){
+  var all=seriesItems(t);
+  document.getElementById("seriesInfo").textContent="🛍️ Compra parcelada: parcela "+(t.parcelIndex||"?")+" de "+(t.parcelCount||all.length)+
+   " · "+all.length+" parcelas lançadas, cada uma no seu mês.";
+  document.getElementById("fSeriesScope").value="only";
+ }
  document.getElementById("formModal").classList.add("on");
 }
 function saveTx(){
  var id=document.getElementById("fId").value;
+ var existing=id?state.tx.find(function(x){return x.id===id}):null;
  var data={type:document.getElementById("fType").value,status:document.getElementById("fStatus").value,
   name:document.getElementById("fName").value.trim(),amount:parseFloat(document.getElementById("fAmount").value)||0,
   date:document.getElementById("fDate").value||todayStr(),cat:document.getElementById("fCat").value,
   method:document.getElementById("fMethod").value};
+ if(isParcelada()&&!(existing&&existing.seriesId)){
+  var qtd=parseInt(document.getElementById("fQtd").value,10)||0;
+  var total=parseFloat(document.getElementById("fTotal").value)||0;
+  var parcela=parseFloat(document.getElementById("fParcela").value)||0;
+  if(!data.name){toast("Preencha o nome da compra");return}
+  if(qtd<2||qtd>72){toast("Parcelas: de 2 a 72");return}
+  if(parcela<=0||(!parcelManual&&total<=0)){toast("Preencha valor total e parcelas");return}
+  var plan=currentPlan();
+  if(plan.some(function(x){return x.amount<=0})){toast("Valor da parcela inválido");return}
+  var sid=uid(),firstPaid=document.getElementById("fFirstPaid").checked;
+  if(existing)state.tx=state.tx.filter(function(x){return x.id!==existing.id});
+  plan.forEach(function(x){
+   state.tx.push({id:uid()+x.index,type:"out",status:x.index===1&&firstPaid?"paid":"pending",
+    name:x.name,amount:x.amount,date:x.date,cat:data.cat,method:data.method,
+    seriesId:sid,parcelIndex:x.index,parcelCount:x.count,baseName:stripParcelSuffix(data.name)});
+  });
+  calMonth=monthOf(plan[0].date);selDay=plan[0].date;
+  closeModal("formModal");render();
+  toast("Compra parcelada salva: "+qtd+" parcelas nos seus meses ✓");
+  return;
+ }
  if(!data.name||data.amount<=0){toast("Preencha nome e valor");return}
- if(id){var t=state.tx.find(function(x){return x.id===id});Object.assign(t,data)}
+ if(existing&&existing.seriesId){
+  var scope=document.getElementById("fSeriesScope").value,targets=scopedSeries(existing);
+  var base=stripParcelSuffix(data.name),dateChanged=data.date!==existing.date;
+  targets.forEach(function(x){
+   var offset=(x.parcelIndex||1)-(existing.parcelIndex||1);
+   x.type=data.type;x.status=data.status;x.amount=data.amount;x.cat=data.cat;x.method=data.method;
+   x.baseName=base;x.name=base+" ("+(x.parcelIndex||1)+"/"+(x.parcelCount||targets.length)+")";
+   if(dateChanged)x.date=scope==="only"?data.date:addMonthsClamp(data.date,offset);
+  });
+  calMonth=monthOf(existing.date);selDay=existing.date;
+  closeModal("formModal");render();
+  toast(scope==="only"?"Parcela atualizada ✓":targets.length+" parcelas atualizadas ✓");
+  return;
+ }
+ if(existing){Object.assign(existing,data)}
  else{data.id=uid();state.tx.push(data)}
  calMonth=monthOf(data.date);selDay=data.date;closeModal("formModal");render();toast(monthOf(data.date)===curMonth()?(data.status==="paid"?"Saldo atualizado ✓":"Lançamento salvo ✓"):"Salvo em "+monthLabel(monthOf(data.date))+" — veja no Calendário ✓");
 }
 function deleteTx(){
  var id=document.getElementById("fId").value;
+ var t=state.tx.find(function(x){return x.id===id});
+ if(t&&t.seriesId){
+  var targets=scopedSeries(t),scope=document.getElementById("fSeriesScope").value;
+  var msg=scope==="only"?"Excluir somente esta parcela ("+t.name+")?":
+   "Excluir "+targets.length+" parcelas ("+(scope==="all"?"toda a compra":"esta e as próximas")+")?";
+  if(!confirm(msg))return;
+  var ids={};targets.forEach(function(x){ids[x.id]=1});
+  state.tx=state.tx.filter(function(x){return !ids[x.id]});
+  closeModal("formModal");render();toast(targets.length>1?targets.length+" parcelas excluídas":"Parcela excluída");
+  return;
+ }
  state.tx=state.tx.filter(function(x){return x.id!==id});
  closeModal("formModal");render();toast("Excluído");
 }
