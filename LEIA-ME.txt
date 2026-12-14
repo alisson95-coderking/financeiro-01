@@ -1,27 +1,26 @@
-FINANÇAS DO 01 — VERSÃO DEFINITIVA (iPhone / Tela de Início) — v1.3
+FINANÇAS DO 01 — VERSÃO DEFINITIVA (iPhone / Tela de Início) — v1.7
 ====================================================================
 
-Esta é a versão definitiva do Finanças do 01 (tema vinho, estilo
-PingDin). Não é mais versão temporária. A versão anterior (azul,
-v2.7) ficou guardada como cópia em "financas-01-anterior".
+Esta é a versão definitiva do Finanças do 01 (estilo PingDin).
+Não é mais versão temporária. A versão anterior (azul) ficou
+guardada como cópia em "financas-01-anterior".
 
-Novidades v1.3: criação de perfil na primeira abertura (nome como
-deseja ser chamada + foto opcional, com "Pular por agora" sem insistir
-depois). O perfil aparece no topo do Início (foto ou inicial do nome
-+ "Olá, nome") e pode ser editado em Config → Meu perfil (trocar
-nome, trocar/remover foto, Salvar perfil). A foto é reduzida no
-aparelho (máx. 512px) antes de salvar. Quem já tinha nome salvo não
-vê a tela de criação. Nome/foto vão junto no Exportar/Importar JSON.
-Mantém: nome definitivo "Finanças do 01", categoria Saúde 💊,
-Meta + (sem meta inicial; meta criada pode ser excluída),
-saldo estilo banco (pagar desconta, receber soma), limite mensal,
-quanto pode gastar por dia, planejamento e simulador
-"Posso comprar isso?".
+Novidades v1.7: TEMA ESCURO EM TODAS AS PÁGINAS (Início, Gastos,
+Análises e Config) — painel principal quase preto com toque vinho,
+fundo abaixo do painel bem escuro, cards, listas, campos, modais e
+menu inferior escuros, com letras claras e contraste pensado para
+não atrapalhar a leitura. Os temas Vinho/Azul/Verde/Preto mudam só
+a cor de destaque; o fundo continua escuro nos quatro.
 
-Estado inicial: saldo R$ 152,55 (salário de novembro R$ 1.947
-recebido; pagas de dezembro R$ 1.794,45; a pagar acordo
-R$ 155,67 em 27/12/2026, mercado crédito R$ 278,25 em 28/12/2026
-e parcelas Shopee até 25/04/2027).
+Mantém: criação de perfil (nome + foto opcional, editável em
+Config → Meu perfil), categoria Saúde 💊, Meta + (sem meta inicial;
+meta criada pode ser excluída), saldo estilo banco (pagar desconta,
+receber soma), limite mensal, quanto pode gastar por dia,
+planejamento e simulador "Posso comprar isso?".
+
+Estado inicial: ZERADO — instalação nova abre sem valores
+(saldo R$ 0, nenhum lançamento). Quem já usa e atualiza mantém
+lançamentos, nome, foto e meta salvos no aparelho.
 
 INSTALAR / ATUALIZAR
 1. Suba os arquivos desta pasta no repositório do GitHub Pages
@@ -29,12 +28,13 @@ INSTALAR / ATUALIZAR
 2. Abra o endereço no Safari do iPhone e recarregue a página
    (se já tiver o ícone na Tela de Início, abra por ele e recarregue;
    se ainda mostrar a versão antiga, feche e abra de novo).
+   Confira em Config: "Finanças do 01 v1.7".
 3. Para adicionar: Compartilhar → Adicionar à Tela de Início.
 
-Os dados ficam salvos só no aparelho (localStorage) e a atualização
-preserva lançamentos, nome, foto e meta já salvos. Depois da primeira
-abertura com internet, funciona offline. Para mover os dados entre
-aparelhos/versões, use Config → Exportar/Importar JSON.
+Os dados ficam salvos só no aparelho (localStorage). Depois da
+primeira abertura com internet, funciona offline. Para mover os
+dados entre aparelhos/versões, use Config → Exportar/Importar JSON.
 
-Lançamento automático por notificação de banco funciona via Redmi /
-espaço Muse, não dentro deste app web do iPhone.
+Lançamento automático por notificação de banco funciona no APK
+Android (Config → Detecção do banco), não dentro deste app web
+do iPhone — o iOS não libera leitura de notificações de outros apps.
