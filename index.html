@@ -120,7 +120,7 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;ba
 </section>
 <section id="page-config" class="page">
  <h2>Config</h2>
- <p class="muted" style="padding:0 14px">Finanças do 01 v1.4 · perfil com foto · categoria Saúde 💊</p>
+ <p class="muted" style="padding:0 14px">Finanças do 01 v1.6 · detecção do banco · categoria Saúde 💊</p>
  <div class="white">
   <h3>Meu perfil</h3>
   <div class="row" style="justify-content:flex-start">
@@ -144,6 +144,14 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;ba
     <button style="background:#0c5b34" onclick="setTheme('verde')">Verde</button>
     <button style="background:#111" onclick="setTheme('preto')">Preto</button>
   </div>
+ </div>
+
+ <div class="white" id="bankCard" style="display:none">
+  <h3>🏦 Detecção do banco</h3>
+  <p class="muted">Lê as notificações do banco (Pix, compras, depósitos) e lança automático aqui. Tudo no aparelho, sem internet.</p>
+  <p id="bankStatus" class="muted">Verificando permissão…</p>
+  <p><button class="btn main" onclick="openBankSettings()">Permitir acesso às notificações</button></p>
+  <label style="display:flex;align-items:center;gap:8px"><input id="bankAuto" type="checkbox" style="width:auto" onchange="toggleBankAuto(this.checked)"> Lançar automático ao detectar</label>
  </div>
  <div class="white">
   <h3>Backup</h3>
@@ -206,30 +214,10 @@ input,select{width:100%;padding:12px;border:1px solid #ddd;border-radius:12px;ba
 "use strict";
 var KEY="financas01-temporario-v1";
 var CATS={Moradia:"🏠",Contas:"💡",Transporte:"🚗",Alimentação:"🛒",Assinaturas:"📺",Empréstimos:"💳",Compras:"🛍️",Família:"👨‍👩‍👧",Saúde:"💊",Trabalho:"🧰",Salário:"💰",Pet:"🐶",Outros:"📌"};
-var SEED_VERSION=8;
+var SEED_VERSION=9;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function seed(){
- var tx=[],add=function(type,name,cat,method,date,amount,status){tx.push({id:uid()+tx.length,type:type,name:name,cat:cat,method:method,date:date,amount:amount,status:status})};
- add("in","Salário de novembro","Salário","Transferência","2026-11-30",1947,"paid");
- add("out","Aluguel em Itamaraju","Moradia","Pix","2026-12-09",450,"paid");
- add("out","Máquina de lavar (parcela 1/3)","Compras","Crédito","2026-12-09",360,"paid");
- add("out","Shopee (compras)","Compras","Crédito","2026-12-12",52.65,"paid");
- add("out","Empréstimo Shopee","Empréstimos","Automático","2026-12-05",68,"paid");
- add("out","Água","Contas","Débito","2026-12-06",100,"paid");
- add("out","Telefone Vivo","Contas","Automático","2026-12-17",65,"paid");
- add("out","Netflix","Assinaturas","Crédito","2026-12-08",60,"paid");
- add("out","YouTube Premium","Assinaturas","Crédito","2026-12-12",53.90,"paid");
- add("out","Google Plus","Assinaturas","Crédito","2026-12-12",49.90,"paid");
- add("out","Ração","Pet","Pix","2026-12-12",185,"paid");
- add("out","Mãe (devolver)","Família","Pix","2026-12-12",350,"paid");
- add("out","Parcela de acordo (1/2)","Empréstimos","Boleto","2026-12-27",155.67,"pending");
- add("out","Mercado crédito","Compras","Crédito","2026-12-28",278.25,"pending");
- add("out","Shopee SParcelado dez","Compras","Crédito","2027-01-25",43.95,"pending");
- add("out","Empréstimo Shopee [3/3]","Empréstimos","Automático","2027-02-20",8.69,"pending");
- add("out","Shopee SParcelado jan","Compras","Crédito","2027-02-25",43.95,"pending");
- add("out","Shopee SParcelado fev","Compras","Crédito","2027-03-25",43.95,"pending");
- add("out","Shopee SParcelado mar","Compras","Crédito","2027-04-25",43.95,"pending");
- return {seedVersion:SEED_VERSION,tx:tx,settings:{name:"",photo:"",profileCreated:false,limit:5700,nextSalary:"2026-12-31",theme:"vinho"},goal:null};
+ return {seedVersion:SEED_VERSION,tx:[],bankSeen:[],settings:{name:"",photo:"",profileCreated:false,limit:0,nextSalary:"",theme:"vinho"},goal:null};
 }
 var state;
 try{state=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){state=seed()}
@@ -244,17 +232,10 @@ if(!state.tx||!state.settings||!state.seedVersion){state=seed()}
 else if(state.seedVersion<SEED_VERSION){
  if(state.seedVersion<3)state.goal=null;
  if(typeof state.settings.name!=="string")state.settings.name="";
- var future=[["Shopee SParcelado dez","Compras","Crédito","2027-01-25",43.95],
-  ["Empréstimo Shopee [3/3]","Empréstimos","Automático","2027-02-20",8.69],
-  ["Shopee SParcelado jan","Compras","Crédito","2027-02-25",43.95],
-  ["Shopee SParcelado fev","Compras","Crédito","2027-03-25",43.95],
-  ["Shopee SParcelado mar","Compras","Crédito","2027-04-25",43.95]];
- future.forEach(function(f){
-  var exists=state.tx.some(function(t){return t.name===f[0]&&t.date===f[3]&&Math.abs(t.amount-f[4])<0.005});
-  if(!exists)state.tx.push({id:uid()+state.tx.length,type:"out",name:f[0],cat:f[1],method:f[2],date:f[3],amount:f[4],status:"pending"});
- });
+ if(!Array.isArray(state.bankSeen))state.bankSeen=[];
  state.seedVersion=SEED_VERSION;
 }
+if(!Array.isArray(state.bankSeen))state.bankSeen=[];
 normalizeProfile(state);
 try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));return true}catch(e){return false}}
@@ -275,8 +256,9 @@ function sums(){
  return{saldo:saldo,gastos:gastos,pago:pago,aPagar:aPagar,entradas:entradas,aReceber:aReceber};
 }
 function daysToNext(){
+ if(!state.settings.nextSalary)return 30;
  var end=new Date(state.settings.nextSalary+"T12:00:00"),now=new Date(todayStr()+"T12:00:00");
- return Math.max(1,Math.round((end-now)/86400000));
+ var d=Math.round((end-now)/86400000);return isNaN(d)?30:Math.max(1,d);
 }
 function dailyAllowance(s){s=s||sums();return (s.saldo-s.aPagar)/daysToNext()}
 function simulate(amount){
@@ -308,7 +290,7 @@ function render(){
  document.getElementById("restam").textContent="Restam "+brl(limit-s.gastos)+" do orçamento";
  document.getElementById("allPaid").textContent=s.aPagar<=0?"✅ Todas as contas pagas":"⏳ Faltam "+brl(s.aPagar)+" a pagar neste mês";
  document.getElementById("perDay").textContent=brl(dailyAllowance(s))+" /dia";
- document.getElementById("nextSalaryInfo").textContent="Próximo salário: "+fmtDate(state.settings.nextSalary).slice(0,5)+" · "+daysToNext()+" dias";
+ document.getElementById("nextSalaryInfo").textContent=state.settings.nextSalary?("Próximo salário: "+fmtDate(state.settings.nextSalary).slice(0,5)+" · "+daysToNext()+" dias"):"Próximo salário: defina em Config";
  document.getElementById("afterBills").textContent="Após as contas a pagar: "+brl(s.saldo-s.aPagar);
  var outs=state.tx.filter(function(t){return t.type==="out"}).sort(function(a,b){return b.date.localeCompare(a.date)});
  document.getElementById("latest").innerHTML=outs.slice(0,6).map(txHTML).join("")||'<p class="muted" style="padding:0 14px">Nenhuma despesa ainda.</p>';
@@ -352,7 +334,7 @@ function go(p){
  document.querySelectorAll(".page").forEach(function(x){x.classList.remove("on")});
  document.getElementById("page-"+p).classList.add("on");
  document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.p===p)});
- window.scrollTo(0,0);
+ window.scrollTo(0,0);if(p==="config")refreshBankStatus();
 }
 document.getElementById("filters").addEventListener("click",function(e){
  var b=e.target.closest("[data-f]");if(!b)return;filter=b.dataset.f;
@@ -539,12 +521,47 @@ document.getElementById("importFile").addEventListener("change",function(e){
    else toast("Arquivo inválido");
  }).catch(function(){toast("Arquivo inválido")});
 });
+
+function refreshBankStatus(){
+ var card=document.getElementById("bankCard");if(!card)return;
+ if(!window.AndroidBank){card.style.display=/[?&]apk=1/.test(location.search)?"":"none";if(card.style.display==="")document.getElementById("bankStatus").textContent="⚠️ Toque em Permitir e ative o Finanças do 01 na lista do Android.";return}
+ card.style.display="";
+ var on=false,auto=true;
+ try{on=AndroidBank.isNotificationAccessEnabled();auto=AndroidBank.isAutoLaunch()}catch(e){}
+ document.getElementById("bankStatus").textContent=on?
+  "✅ Acesso às notificações ativado — detectando Pix, compras e depósitos.":
+  "⚠️ Acesso às notificações desativado. Toque no botão abaixo e ative o Finanças do 01 na lista.";
+ document.getElementById("bankAuto").checked=!!auto;
+}
+function openBankSettings(){if(window.AndroidBank)AndroidBank.openNotificationSettings()}
+function toggleBankAuto(on){if(window.AndroidBank)AndroidBank.setAutoLaunch(!!on);toast(on?"Lançamento automático ligado":"Lançamento automático desligado")}
+function applyBankTransactions(list){
+ if(!Array.isArray(list)||!list.length)return 0;
+ var added=0;
+ list.forEach(function(t){
+  if(!t||!t.amount||state.bankSeen.indexOf(t.key)>=0)return;
+  state.bankSeen.push(t.key);
+  state.tx.push({id:uid()+state.tx.length,type:t.type==="in"?"in":"out",
+   name:t.name||"Banco",cat:CATS[t.cat]?t.cat:"Outros",method:t.method||"Pix",
+   date:t.date||todayStr(),amount:Math.abs(t.amount),status:"paid"});
+  added++;
+ });
+ if(state.bankSeen.length>500)state.bankSeen=state.bankSeen.slice(-500);
+ if(added){save();render();toast("🏦 "+added+" lançamento(s) do banco detectado(s)")}
+ return added;
+}
+function pullBankQueue(){
+ if(!window.AndroidBank)return;
+ try{applyBankTransactions(JSON.parse(AndroidBank.drainPending()||"[]"))}catch(e){}
+}
 function resetData(){if(confirm("Restaurar os dados iniciais? Suas edições serão apagadas.")){state=seed();cfgPendingPhoto=undefined;cfgNameDirty=false;render();toast("Dados restaurados");maybeShowProfile()}}
 document.querySelectorAll(".modal").forEach(function(m){m.addEventListener("click",function(e){
  if(e.target!==m)return;
  if(m.id==="profileModal")skipProfile();else m.classList.remove("on");
 })});
 render();
+refreshBankStatus();
+pullBankQueue();
 maybeShowProfile();
 if("serviceWorker" in navigator&&location.protocol.indexOf("http")===0){
  navigator.serviceWorker.register("sw.js").catch(function(){});
