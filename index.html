@@ -69,6 +69,8 @@ input:focus,select:focus{outline:2px solid var(--main2);outline-offset:1px}
 .monthNav button{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:12px;padding:9px 13px;font-weight:800}
 .panel .monthNav{margin:14px 0 2px}
 .panel .monthNav button{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28);color:#fff}
+.calDateRow{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 14px 2px}
+.calDateRow .todayDate{font-weight:800;color:var(--ink);white-space:nowrap}
 .calGrid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:4px 14px}
 .calDow{text-align:center;font-size:11px;font-weight:800;color:var(--mut);padding:4px 0}
 .calDay{min-height:58px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:5px 3px;text-align:center}
@@ -90,7 +92,6 @@ input:focus,select:focus{outline:2px solid var(--main2);outline-offset:1px}
   <div class="small" style="margin-top:10px">👛 Saldo das contas</div>
   <div class="big" id="saldo">R$ 0,00</div>
   <div class="small">Reservas já descontadas · hoje</div>
-  <div class="monthNav"><button onclick="shiftMonth(-1)" aria-label="Mês anterior">‹</button><div class="mLabel" data-month-label></div><button onclick="monthToday()">Hoje</button><button onclick="shiftMonth(1)" aria-label="Próximo mês">›</button></div>
   <div style="margin-top:10px" class="small" id="gastosLabel">Gastos do mês</div>
   <div class="mid" id="gastosMes">R$ 0,00</div>
   <div class="split">
@@ -117,13 +118,14 @@ input:focus,select:focus{outline:2px solid var(--main2);outline-offset:1px}
     <button class="btn" onclick="openSim()">🧮 Posso comprar isso?</button>
   </div>
  </div>
- <div class="row"><h2 id="latestTitle">Despesas do mês</h2><span><button class="btn light" onclick="go('calendario')">📅 Calendário</button> <button class="btn light" style="margin-right:14px" onclick="go('gastos')">Ver todas &gt;</button></span></div>
+ <div class="calDateRow"><button class="btn light" onclick="openCalendar()">📅 Calendário</button><span class="todayDate" data-today-date></span></div>
+ <div class="row"><h2 id="latestTitle">Despesas do mês</h2><button class="btn light" style="margin-right:14px" onclick="go('gastos')">Ver todas &gt;</button></div>
  <div id="latest"></div>
  <div class="white" id="goalCard"></div>
 </section>
 <section id="page-gastos" class="page">
- <div class="row"><h2>Gastos e entradas</h2><button class="btn light" style="margin-right:14px" onclick="go('calendario')">📅 Calendário</button></div>
- <div class="monthNav"><button onclick="shiftMonth(-1)">‹</button><div class="mLabel" data-month-label></div><button onclick="monthToday()">Hoje</button><button onclick="shiftMonth(1)">›</button></div>
+ <div class="calDateRow"><button class="btn light" onclick="openCalendar()">📅 Calendário</button><span class="todayDate" data-today-date></span></div>
+ <h2>Gastos e entradas</h2>
  <div class="chips" id="filters">
   <button class="chip on" data-f="all">Todos</button>
   <button class="chip" data-f="pending">A pagar / a receber</button>
@@ -134,14 +136,14 @@ input:focus,select:focus{outline:2px solid var(--main2);outline-offset:1px}
  <div id="txList"></div>
 </section>
 <section id="page-analises" class="page">
+ <div class="calDateRow"><button class="btn light" onclick="openCalendar()">📅 Calendário</button><span class="todayDate" data-today-date></span></div>
  <h2>Análises</h2>
- <div class="monthNav"><button onclick="shiftMonth(-1)">‹</button><div class="mLabel" data-month-label></div><button onclick="monthToday()">Hoje</button><button onclick="shiftMonth(1)">›</button></div>
  <div class="white"><h3 id="catTitle">Gastos por categoria (mês)</h3><div id="catChart"></div></div>
  <div class="white"><h3>Balanço mensal</h3><div id="monthly"></div></div>
 </section>
 <section id="page-calendario" class="page">
  <div class="row"><h2>📅 Calendário</h2><button class="btn light" style="margin-right:14px" onclick="go('inicio')">‹ Voltar</button></div>
- <div class="monthNav"><button onclick="shiftMonth(-1)">‹</button><div class="mLabel" data-month-label></div><button onclick="monthToday()">Hoje</button><button onclick="shiftMonth(1)">›</button></div>
+ <div class="monthNav"><button onclick="shiftMonth(-1)">‹</button><div class="mLabel" data-cal-month-label></div><button onclick="monthToday()">Hoje</button><button onclick="shiftMonth(1)">›</button></div>
  <p class="muted" style="padding:0 14px" id="calSummary"></p>
  <div class="calGrid" id="calGrid"></div>
  <h2 id="calDayTitle">Toque num dia</h2>
@@ -149,7 +151,7 @@ input:focus,select:focus{outline:2px solid var(--main2);outline-offset:1px}
 </section>
 <section id="page-config" class="page">
  <h2>Config</h2>
- <p class="muted" style="padding:0 14px">Finanças do 01 v1.8 · meses separados + calendário · tema escuro · detecção do banco · categoria Saúde 💊</p>
+ <p class="muted" style="padding:0 14px">Finanças do 01 v1.9 · calendário + data de hoje · tema escuro · detecção do banco · categoria Saúde 💊</p>
  <div class="white">
   <h3>Meu perfil</h3>
   <div class="row" style="justify-content:flex-start">
@@ -243,7 +245,7 @@ input:focus,select:focus{outline:2px solid var(--main2);outline-offset:1px}
 "use strict";
 var KEY="financas01-temporario-v1";
 var CATS={Moradia:"🏠",Contas:"💡",Transporte:"🚗",Alimentação:"🛒",Assinaturas:"📺",Empréstimos:"💳",Compras:"🛍️",Família:"👨‍👩‍👧",Saúde:"💊",Trabalho:"🧰",Salário:"💰",Pet:"🐶",Outros:"📌"};
-var SEED_VERSION=9;
+var SEED_VERSION=10;
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function seed(){
  return {seedVersion:SEED_VERSION,tx:[],bankSeen:[],settings:{name:"",photo:"",profileCreated:false,limit:0,nextSalary:"",theme:"vinho"},goal:null};
@@ -273,15 +275,16 @@ function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMont
 function monthOf(s){return (s||"").slice(0,7)}
 function curMonth(){return todayStr().slice(0,7)}
 var MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
-var selMonth=curMonth(),selDay="";
-function monthLabel(m){m=m||selMonth;var p=m.split("-");return MESES[parseInt(p[1],10)-1]+" de "+p[0]}
-function shiftMonth(d){var p=selMonth.split("-"),dt=new Date(parseInt(p[0],10),parseInt(p[1],10)-1+d,1);selMonth=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0");selDay="";render()}
-function monthToday(){selMonth=curMonth();selDay=todayStr();render()}
-function goMonth(m){selMonth=m;selDay="";render()}
+var selMonth=curMonth(),calMonth=curMonth(),selDay="";
+function monthLabel(m){m=m||curMonth();var p=m.split("-");return MESES[parseInt(p[1],10)-1]+" de "+p[0]}
+function shiftMonth(d){var p=calMonth.split("-"),dt=new Date(parseInt(p[0],10),parseInt(p[1],10)-1+d,1);calMonth=dt.getFullYear()+"-"+String(dt.getMonth()+1).padStart(2,"0");selDay="";render()}
+function monthToday(){calMonth=curMonth();selDay=todayStr();render()}
+function goMonth(m){calMonth=m;selDay="";render();go("calendario")}
+function openCalendar(){calMonth=curMonth();selDay=todayStr();render();go("calendario")}
 function pickDay(d){selDay=d;render()}
 function fmtDate(s){if(!s)return"";var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 function sums(m){
- m=m||selMonth;var saldo=0,gastos=0,pago=0,aPagar=0,entradas=0,aReceber=0;
+ m=m||curMonth();var saldo=0,gastos=0,pago=0,aPagar=0,entradas=0,aReceber=0;
  state.tx.forEach(function(t){
    if(t.status==="paid")saldo+=t.type==="in"?t.amount:-t.amount;
    if(monthOf(t.date)===m){
@@ -314,9 +317,11 @@ var filter="all";
 function render(){
  document.body.dataset.theme=state.settings.theme||"vinho";
  document.querySelector('meta[name=theme-color]').content="#050506";
+ selMonth=curMonth();
  var s=sums(selMonth),limit=state.settings.limit||0,pct=limit?Math.min(999,s.gastos/limit*100):0;
- var isCur=selMonth===curMonth(),ml=monthLabel();
- document.querySelectorAll("[data-month-label]").forEach(function(el){el.textContent=ml});
+ var ml=monthLabel(selMonth);
+ document.querySelectorAll("[data-cal-month-label]").forEach(function(el){el.textContent=monthLabel(calMonth)});
+ document.querySelectorAll("[data-today-date]").forEach(function(el){el.textContent=fmtDate(todayStr())});
  document.getElementById("gastosLabel").textContent="Gastos de "+ml;
  document.getElementById("entradasLabel").textContent="Entradas de "+ml;
  document.getElementById("latestTitle").textContent="Despesas de "+ml;
@@ -339,7 +344,7 @@ function render(){
  var list=state.tx.filter(function(t){return monthOf(t.date)===selMonth}).sort(function(a,b){return b.date.localeCompare(a.date)}).filter(function(t){
    return filter==="all"||t.status===filter||t.type===filter;
  });
- document.getElementById("txList").innerHTML=list.map(txHTML).join("")||'<p class="muted" style="padding:0 14px">Nada em '+ml+'. Use ‹ › para ver outro mês.</p>';
+ document.getElementById("txList").innerHTML=list.map(txHTML).join("")||'<p class="muted" style="padding:0 14px">Nada em '+ml+'. Veja outros meses no Calendário.</p>';
  var byCat={},m=selMonth;
  state.tx.forEach(function(t){if(t.type==="out"&&monthOf(t.date)===m)byCat[t.cat]=(byCat[t.cat]||0)+t.amount});
  var max=Math.max.apply(null,Object.values(byCat).concat([1]));
@@ -349,9 +354,9 @@ function render(){
  var months={};
  state.tx.forEach(function(t){var k=monthOf(t.date);months[k]=months[k]||{in:0,out:0};months[k][t.type]+=t.amount});
  document.getElementById("monthly").innerHTML=Object.keys(months).sort().reverse().map(function(k){
-   var x=months[k];return '<div class="row" onclick="goMonth(\''+k+'\')" style="padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer"><b>'+monthLabel(k)+(k===selMonth?" ✓":"")+'</b><span class="muted">Entradas '+brl(x.in)+" · Saídas "+brl(x.out)+'</span><b>'+brl(x.in-x.out)+"</b></div>";
+   var x=months[k];return '<div class="row" onclick="goMonth(\''+k+'\')" style="padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer"><b>'+monthLabel(k)+(k===curMonth()?" ✓":"")+'</b><span class="muted">Entradas '+brl(x.in)+" · Saídas "+brl(x.out)+'</span><b>'+brl(x.in-x.out)+"</b></div>";
  }).join("");
- renderCalendar(s,ml);
+ renderCalendar();
  var g=state.goal,gc=document.getElementById("goalCard");
  if(!g){
   gc.innerHTML='<h3>🎯 Meta</h3><p class="muted">Nenhuma meta ainda. Adicione a sua quando quiser.</p><button class="btn main" onclick="createGoal()">Meta +</button>';
@@ -373,16 +378,17 @@ function render(){
  document.getElementById("cfgSalary").value=state.settings.nextSalary;
  save();
 }
-function renderCalendar(s,ml){
+function renderCalendar(){
  var grid=document.getElementById("calGrid");if(!grid)return;
- var p=selMonth.split("-"),y=parseInt(p[0],10),mo=parseInt(p[1],10)-1;
+ var s=sums(calMonth),ml=monthLabel(calMonth);
+ var p=calMonth.split("-"),y=parseInt(p[0],10),mo=parseInt(p[1],10)-1;
  var first=new Date(y,mo,1).getDay(),days=new Date(y,mo+1,0).getDate();
  var byDay={};
- state.tx.forEach(function(t){if(monthOf(t.date)===selMonth){byDay[t.date]=byDay[t.date]||{out:0,inn:0,n:0};byDay[t.date].n++;if(t.type==="out")byDay[t.date].out+=t.amount;else byDay[t.date].inn+=t.amount}});
+ state.tx.forEach(function(t){if(monthOf(t.date)===calMonth){byDay[t.date]=byDay[t.date]||{out:0,inn:0,n:0};byDay[t.date].n++;if(t.type==="out")byDay[t.date].out+=t.amount;else byDay[t.date].inn+=t.amount}});
  var html=["dom","seg","ter","qua","qui","sex","sáb"].map(function(d){return '<div class="calDow">'+d+"</div>"}).join("");
  for(var i=0;i<first;i++)html+='<div class="calDay blank"></div>';
  for(var d=1;d<=days;d++){
-  var ds=selMonth+"-"+String(d).padStart(2,"0"),x=byDay[ds];
+  var ds=calMonth+"-"+String(d).padStart(2,"0"),x=byDay[ds];
   html+='<button class="calDay'+(ds===todayStr()?" today":"")+(ds===selDay?" sel":"")+'" onclick="pickDay(\''+ds+'\')"><b>'+d+"</b>"+
    '<div class="dots">'+(x?((x.out?"🟡":"")+(x.inn?"🟢":"")):"")+"</div>"+
    (x&&x.out?'<div class="calAmt">'+brl(x.out).replace("R$ ","")+"</div>":"")+
@@ -390,7 +396,7 @@ function renderCalendar(s,ml){
  }
  grid.innerHTML=html;
  document.getElementById("calSummary").textContent=ml+": a pagar "+brl(s.aPagar)+" · pago "+brl(s.pago)+" · entradas "+brl(s.entradas);
- if(selDay&&monthOf(selDay)===selMonth){
+ if(selDay&&monthOf(selDay)===calMonth){
   var dayTx=state.tx.filter(function(t){return t.date===selDay}).sort(function(a,b){return a.type.localeCompare(b.type)});
   document.getElementById("calDayTitle").textContent="Dia "+fmtDate(selDay);
   document.getElementById("calDayList").innerHTML=dayTx.map(txHTML).join("")||'<p class="muted" style="padding:0 14px">Nenhuma conta ou entrada neste dia.</p>';
@@ -436,7 +442,7 @@ function saveTx(){
  if(!data.name||data.amount<=0){toast("Preencha nome e valor");return}
  if(id){var t=state.tx.find(function(x){return x.id===id});Object.assign(t,data)}
  else{data.id=uid();state.tx.push(data)}
- selMonth=monthOf(data.date);selDay=data.date;closeModal("formModal");render();toast(data.status==="paid"?"Saldo atualizado ✓":"Lançamento salvo ✓");
+ calMonth=monthOf(data.date);selDay=data.date;closeModal("formModal");render();toast(monthOf(data.date)===curMonth()?(data.status==="paid"?"Saldo atualizado ✓":"Lançamento salvo ✓"):"Salvo em "+monthLabel(monthOf(data.date))+" — veja no Calendário ✓");
 }
 function deleteTx(){
  var id=document.getElementById("fId").value;
@@ -453,7 +459,7 @@ function runSim(){
    (r.fitsAfter?' Quando as entradas a receber caírem, cabe: projeção de '+brl(r.projected)+" após a compra.":" Nem com as entradas a receber fecha: projeção de "+brl(r.projected)+".")+"</p>";
 }
 function openPlanning(){
- var s=sums(selMonth),g=state.goal;
+ var s=sums(curMonth()),g=state.goal;
  document.getElementById("planBody").innerHTML=
   '<p>Saldo hoje: <b>'+brl(s.saldo)+"</b><br>A pagar em "+monthLabel()+": <b>"+brl(s.aPagar)+"</b><br>A receber em "+monthLabel()+": <b>"+brl(s.aReceber)+
   "</b><br>Projeção após tudo: <b>"+brl(s.saldo-s.aPagar+s.aReceber)+"</b><br>Valor por dia até "+fmtDate(state.settings.nextSalary)+": <b>"+brl(dailyAllowance(s))+"/dia</b></p>"+
